@@ -1,0 +1,386 @@
+[
+    {
+        "name": "st clair",
+        "minutesLost": 1423
+    },
+    {
+        "name": "leslie",
+        "minutesLost": 281
+    },
+    {
+        "name": "o'connor",
+        "minutesLost": 0
+    },
+    {
+        "name": "sloane",
+        "minutesLost": 0
+    },
+    {
+        "name": "tmu",
+        "minutesLost": 1551
+    },
+    {
+        "name": "mount pleasant",
+        "minutesLost": 0
+    },
+    {
+        "name": "osgoode",
+        "minutesLost": 637
+    },
+    {
+        "name": "jane",
+        "minutesLost": 810
+    },
+    {
+        "name": "keelesdale",
+        "minutesLost": 0
+    },
+    {
+        "name": "coxwell",
+        "minutesLost": 865
+    },
+    {
+        "name": "bayview",
+        "minutesLost": 419
+    },
+    {
+        "name": "hakimi lebovic",
+        "minutesLost": 0
+    },
+    {
+        "name": "laird",
+        "minutesLost": 0
+    },
+    {
+        "name": "wellesley",
+        "minutesLost": 1168
+    },
+    {
+        "name": "ionview",
+        "minutesLost": 0
+    },
+    {
+        "name": "queen's park",
+        "minutesLost": 507
+    },
+    {
+        "name": "st clair west",
+        "minutesLost": 987
+    },
+    {
+        "name": "wilson",
+        "minutesLost": 1525
+    },
+    {
+        "name": "davisville",
+        "minutesLost": 1944
+    },
+    {
+        "name": "sheppard-yonge",
+        "minutesLost": 1043
+    },
+    {
+        "name": "royal york",
+        "minutesLost": 571
+    },
+    {
+        "name": "broadview",
+        "minutesLost": 902
+    },
+    {
+        "name": "victoria park",
+        "minutesLost": 1081
+    },
+    {
+        "name": "pharmacy",
+        "minutesLost": 0
+    },
+    {
+        "name": "york university",
+        "minutesLost": 291
+    },
+    {
+        "name": "highway 407",
+        "minutesLost": 794
+    },
+    {
+        "name": "finch west",
+        "minutesLost": 640
+    },
+    {
+        "name": "bloor-yonge",
+        "minutesLost": 2209
+    },
+    {
+        "name": "oakwood",
+        "minutesLost": 0
+    },
+    {
+        "name": "finch",
+        "minutesLost": 2072
+    },
+    {
+        "name": "pioneer village",
+        "minutesLost": 332
+    },
+    {
+        "name": "union",
+        "minutesLost": 1455
+    },
+    {
+        "name": "islington",
+        "minutesLost": 763
+    },
+    {
+        "name": "chester",
+        "minutesLost": 364
+    },
+    {
+        "name": "glencairn",
+        "minutesLost": 579
+    },
+    {
+        "name": "ossington",
+        "minutesLost": 925
+    },
+    {
+        "name": "leaside",
+        "minutesLost": 0
+    },
+    {
+        "name": "lawrence",
+        "minutesLost": 1385
+    },
+    {
+        "name": "sunnybrook park",
+        "minutesLost": 0
+    },
+    {
+        "name": "chaplin",
+        "minutesLost": 0
+    },
+    {
+        "name": "dundas west",
+        "minutesLost": 534
+    },
+    {
+        "name": "st andrew",
+        "minutesLost": 614
+    },
+    {
+        "name": "college",
+        "minutesLost": 1030
+    },
+    {
+        "name": "birchmount",
+        "minutesLost": 0
+    },
+    {
+        "name": "st george",
+        "minutesLost": 1455
+    },
+    {
+        "name": "king",
+        "minutesLost": 961
+    },
+    {
+        "name": "kipling",
+        "minutesLost": 2228
+    },
+    {
+        "name": "golden mile",
+        "minutesLost": 0
+    },
+    {
+        "name": "mount dennis",
+        "minutesLost": 0
+    },
+    {
+        "name": "bathurst",
+        "minutesLost": 505
+    },
+    {
+        "name": "wynford",
+        "minutesLost": 0
+    },
+    {
+        "name": "spadina",
+        "minutesLost": 892
+    },
+    {
+        "name": "high park",
+        "minutesLost": 424
+    },
+    {
+        "name": "don valley",
+        "minutesLost": 0
+    },
+    {
+        "name": "vaughan metropolitan centre",
+        "minutesLost": 1104
+    },
+    {
+        "name": "caledonia",
+        "minutesLost": 0
+    },
+    {
+        "name": "eglinton",
+        "minutesLost": 2144
+    },
+    {
+        "name": "yorkdale",
+        "minutesLost": 1238
+    },
+    {
+        "name": "donlands",
+        "minutesLost": 593
+    },
+    {
+        "name": "don mills",
+        "minutesLost": 909
+    },
+    {
+        "name": "museum",
+        "minutesLost": 1205
+    },
+    {
+        "name": "old mill",
+        "minutesLost": 1217
+    },
+    {
+        "name": "forest hill",
+        "minutesLost": 0
+    },
+    {
+        "name": "sheppard west",
+        "minutesLost": 1146
+    },
+    {
+        "name": "cedarvale",
+        "minutesLost": 868
+    },
+    {
+        "name": "pape",
+        "minutesLost": 664
+    },
+    {
+        "name": "fairbank",
+        "minutesLost": 0
+    },
+    {
+        "name": "queen",
+        "minutesLost": 846
+    },
+    {
+        "name": "keele",
+        "minutesLost": 1244
+    },
+    {
+        "name": "woodbine",
+        "minutesLost": 719
+    },
+    {
+        "name": "york mills",
+        "minutesLost": 1520
+    },
+    {
+        "name": "summerhill",
+        "minutesLost": 1073
+    },
+    {
+        "name": "christie",
+        "minutesLost": 505
+    },
+    {
+        "name": "warden",
+        "minutesLost": 1559
+    },
+    {
+        "name": "north york centre",
+        "minutesLost": 0
+    },
+    {
+        "name": "runnymede",
+        "minutesLost": 458
+    },
+    {
+        "name": "kennedy",
+        "minutesLost": 2117
+    },
+    {
+        "name": "bay",
+        "minutesLost": 472
+    },
+    {
+        "name": "lawrence west",
+        "minutesLost": 613
+    },
+    {
+        "name": "st patrick",
+        "minutesLost": 471
+    },
+    {
+        "name": "lansdowne",
+        "minutesLost": 545
+    },
+    {
+        "name": "downsview park",
+        "minutesLost": 504
+    },
+    {
+        "name": "dupont",
+        "minutesLost": 819
+    },
+    {
+        "name": "main street",
+        "minutesLost": 834
+    },
+    {
+        "name": "bessarion",
+        "minutesLost": 115
+    },
+    {
+        "name": "avenue",
+        "minutesLost": 0
+    },
+    {
+        "name": "aga khan park & museum",
+        "minutesLost": 0
+    },
+    {
+        "name": "greenwood",
+        "minutesLost": 874
+    },
+    {
+        "name": "rosedale",
+        "minutesLost": 1407
+    },
+    {
+        "name": "sherbourne",
+        "minutesLost": 924
+    },
+    {
+        "name": "dufferin",
+        "minutesLost": 362
+    },
+    {
+        "name": "castle frank",
+        "minutesLost": 1091
+    },
+    {
+        "name": "bloor-yonge-bd",
+        "minutesLost": 1372
+    },
+    {
+        "name": "st george-bd",
+        "minutesLost": 1455
+    },
+    {
+        "name": "spadina-bd",
+        "minutesLost": 892
+    },
+    {
+        "name": "sheppard-yonge-sh",
+        "minutesLost": 922
+    }
+]
