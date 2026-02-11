@@ -1,0 +1,133 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
+:root {
+    --accent1: #f8c300;
+    --accent2: #da251d;
+}
+
+* {
+    font-family: "Inter", sans-serif;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #000;
+    color: #fff;
+    overflow-x: hidden;
+}
+
+section {
+    padding: 40px 24px;
+    margin: 0 auto;
+    display: flex;
+}
+
+main {
+    position: relative;
+    min-height: 80vh;
+}
+
+h1 {
+    font-weight: 800;
+    margin-bottom: 1rem;
+    font-size: 4rem;
+}
+
+h2 {
+    font-size: 2.5rem;
+}
+
+h3 {
+    margin: 0;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.75rem;
+    color: var(--accent1);
+}
+
+#intro {
+    padding-top: 24vh;
+    padding-left: 16rem;
+}
+
+.vis-section {
+    opacity: 0;
+    transform: translateX(0);
+    transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
+    position: absolute;
+    width: 100%;
+    left: 0;
+}
+
+.vis-section.active {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.vis-section.slide-out-left {
+    opacity: 0;
+    transform: translateX(-100%);
+}
+
+.vis-section.slide-out-right {
+    opacity: 0;
+    transform: translateX(100%);
+}
+
+.vis-section.slide-in-left {
+    opacity: 0;
+    transform: translateX(-100%);
+}
+
+.vis-section.slide-in-right {
+    opacity: 0;
+    transform: translateX(100%);
+}
+
+.navigation-controls {
+    display: flex;
+    position: absolute;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    bottom: 0;
+    z-index: 100;
+}
+
+.nav-btn {
+    display: flex;
+    margin: 24px;
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: 500;
+    background-color: var(--accent2);;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    align-items: center;
+    transition: background-color 0.3s ease-in;
+}
+
+.nav-btn:hover:not(:disabled) {
+    background-color: #b22222;
+}
+
+.nav-btn:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+#section-indicator {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    min-width: 120px;
+    text-align: center;
+}
+
+.accent-bar {
+    position: absolute;
+}

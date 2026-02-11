@@ -9,11 +9,19 @@
     <link rel="icon" href="/assets/img/favicon.ico" type="image/x-icon">
 </head>
 <body>
-    <header>
-        <h1>The Toronto Transit Reliability Project</h1>
-    </header>
-
     <main>
+        <!-- SPLASH -->
+        <section id="intro" class="vis-section">
+            <h1>The Toronto Transit Reliability Project</h1>
+            <svg width="1200" height="24" className="accent-bar">
+                <rect x="0" y="0" width="1100" height="12" fill="var(--accent1)"></rect>
+                <circle cx="1102" cy="6" r="6" fill="var(--accent1)"></circle>
+            </svg>
+
+            <h3>A commuter's perspective on the TTC's performance</h3>
+
+        </section>
+
         <section id="vis1-section" class="vis-section">
             <h2>Visualization 1</h2>
             <div id="vis1"></div>
@@ -39,6 +47,12 @@
             <div id="vis5"></div>
         </section>
     </main>
+    <nav class="navigation-controls">
+        <button id="prev-btn" class="nav-btn">← Previous</button>
+        <span id="section-indicator">1 of 6</span>
+        <button id="next-btn" class="nav-btn">Next →</button>
+        
+    </nav>
 
 <!-- embedding JS libraries -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.1/dist/js/bootstrap.bundle.min.js"
@@ -49,8 +63,10 @@
 <script src="https://d3js.org/d3.v7.min.js"></script>
 
 <!-- Your implementation -->
- <script src="js/vis1.js"></script>
 <script src="js/main.js"></script>
+<script src="js/nav.js"></script>
+
+<script src="js/vis1.js"></script>
 
 </body>
 </html>
