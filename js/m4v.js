@@ -22,11 +22,9 @@
       how to use linear scales with three or more checkpoints.
 */
 
-
 /** @typedef {import('d3')} d3 */
 /** @type {d3} */
 const d3 = window.d3;
-
 
 /*
     {
@@ -399,15 +397,10 @@ class SubwayVisualizer {
 
 
 async function makeVisualization() {
-    
-
-
-
     /**
      * @type {ExportFormat}
      */
-    const subwayData = await d3.json("assets/m4v/line_export.json"); 
-
+    const subwayData = await d3.json("assets/m4v/line_export.json");
 
     const stationNamesList = (() => {
         /**
@@ -428,22 +421,17 @@ async function makeVisualization() {
      */
     const allStationNames = new Set();
 
-
-    const map = new SubwayVisualizer("#subway-map", {
-        width: 800,
-        height: 500,
+    // Original dimensions: 800x500, line thickness 6; mess around to see what works best
+    const map = new SubwayVisualizer("#vis4", {
+        width: 1200,
+        height: 750,
         padding: 50,
-        lineThickness: 6,
+        lineThickness: 8,
         dotRadius: 5,
         fontFamily: 'Helvetica, Arial, sans-serif',
         backgroundColor: 'rgba(0, 0, 0, 0)',
         textColor: '#f9f9f9'
     });
-
-    map.render(subwayData);
-
-
-
 
     /**
      * @type {{name: string, minutesLost: number}[]}
@@ -455,11 +443,10 @@ async function makeVisualization() {
     const highest = d3.max(minutesOnly);
     const middle = (lowest + highest) * 0.75;
 
-
     const colorScale = d3.scaleLinear().domain( [lowest, middle, highest]).range(['yellow', 'red', 'darkred']).interpolate(d3.interpolateLab);
     const radiusScale = d3.scaleLinear().domain([lowest, highest])
                             .range([3, 25]);
-                            
+
     const highlightInfo = minutesLostData.map(mld => {
         const name = mld.name;
         const minsLost = mld.minutesLost;
@@ -474,7 +461,7 @@ async function makeVisualization() {
 
     /*
         SETS THE HIGHLIGHT STATE!!!
-        The MAX delay (darkest red) is 2209. 
+        The MAX delay (darkest red) is 2209.
         The lighest can effectively be treated as 0.
         Radius is a linear scale, color uses a recommended scale for color.
 
@@ -483,7 +470,40 @@ async function makeVisualization() {
         Interchanges are distinct, and are distanced apart a bit.
         Line 5 is unused because it has not opened yet.
     */
-    map.highlightStations(highlightInfo.toSorted((a,b)=>(a.radius-b.radius)));
+
+    // Watch for when vis4 section becomes active via the navigation
+    const vis4Section = document.querySelector("#vis4-section");
+
+    if (vis4Section) {
+        let wasActive = false;
+
+        // Use MutationObserver to watch for class changes
+        const observer = new MutationObserver(() => {
+            const isActive = vis4Section.classList.contains('active');
+
+            // Only trigger when transitioning from inactive to active
+            if (isActive && !wasActive) {
+                // Clear data binding and remove elements
+                map.layers.lines.selectAll(".subway-line").data([]).exit().remove();
+                map.layers.stations.selectAll(".station-dot").data([]).exit().remove();
+                map.layers.bubbles.selectAll(".highlight-bubble").data([]).exit().remove();
+                map.layers.labels.selectAll(".station-label").data([]).exit().remove();
+
+                // Small delay to let the section slide in first
+                setTimeout(() => {
+                    map.render(subwayData);
+                    map.highlightStations(highlightInfo.toSorted((a,b)=>(a.radius-b.radius)));
+                }, 100);
+            }
+
+            wasActive = isActive;
+        });
+
+        observer.observe(vis4Section, {
+            attributes: true,
+            attributeFilter: ['class']
+        });
+    }
 
 }
 makeVisualization().then(() => {});

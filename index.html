@@ -12,6 +12,7 @@
     <main>
         <!-- SPLASH -->
         <section id="intro" class="vis-section">
+            <img src="../assets/img/ttc.jpg">
             <h1>The Toronto Transit Reliability Project</h1>
             <svg width="1400" height="32" id="accent-bar" style="position: absolute; left: 0;">
                 <rect x="0" y="0" width="1350" height="16" fill="var(--accent1)"></rect>
@@ -26,33 +27,41 @@
                 Many commuters in the Greater Toronto Area rely on the Toronto Transit Commission (TTC) for their daily transportation needs.
                 <br />But, as any regular TTC rider will tell you, the system is often plagued by delays and service interruptions.
             </p>
-            <div id="vis1"></div>
+            <div id="vis1" class="vis"></div>
         </section>
 
         <section id="vis2-section" class="vis-section">
             <h2>Visualization 2</h2>
-            <div id="vis2"></div>
+            <p>Rising insights #1</p>
+            <div id="vis2" class="vis"></div>
         </section>
 
         <section id="vis3-section" class="vis-section">
             <h2>Visualization 3</h2>
-            <div id="vis3"></div>
+            <p>Rising insights #2</p>
+            <div id="vis3" class="vis"></div>
         </section>
 
         <section id="vis4-section" class="vis-section">
             <h2>Visualization 4</h2>
-            <div id="vis4"></div>
+            <div id="vis4" class="vis"></div>
         </section>
 
         <section id="vis5-section" class="vis-section">
             <h2>Visualization 5</h2>
-            <div id="vis5"></div>
+            <p>Solution</p>
+            <div id="vis5" class="vis"></div>
         </section>
     </main>
+
     <nav class="navigation-controls">
-        <button id="prev-btn" class="nav-btn">← Previous</button>
+        <button id="prev-btn" class="nav-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" fill-rule="evenodd"><path d="M24 0v24H0V0zM12.593 23.258l-.011.002l-.071.035l-.02.004l-.014-.004l-.071-.035q-.016-.005-.024.005l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427q-.004-.016-.017-.018m.265-.113l-.013.002l-.185.093l-.01.01l-.003.011l.018.43l.005.012l.008.007l.201.093q.019.005.029-.008l.004-.014l-.034-.614q-.005-.019-.02-.022m-.715.002a.02.02 0 0 0-.027.006l-.006.014l-.034.614q.001.018.017.024l.015-.002l.201-.093l.01-.008l.004-.011l.017-.43l-.003-.012l-.01-.01z"/><path fill="currentColor" d="M7.94 13.06a1.5 1.5 0 0 1 0-2.12l5.656-5.658a1.5 1.5 0 1 1 2.121 2.122L11.122 12l4.596 4.596a1.5 1.5 0 1 1-2.12 2.122l-5.66-5.658Z"/></g></svg>
+        </button>
         <span id="section-indicator">1 of 6</span>
-        <button id="next-btn" class="nav-btn">Next →</button>
+        <button id="next-btn" class="nav-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" fill-rule="evenodd"><path d="M24 0v24H0V0zM12.593 23.258l-.011.002l-.071.035l-.02.004l-.014-.004l-.071-.035q-.016-.005-.024.005l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427q-.004-.016-.017-.018m.265-.113l-.013.002l-.185.093l-.01.01l-.003.011l.018.43l.005.012l.008.007l.201.093q.019.005.029-.008l.004-.014l-.034-.614q-.005-.019-.02-.022m-.715.002a.02.02 0 0 0-.027.006l-.006.014l-.034.614q.001.018.017.024l.015-.002l.201-.093l.01-.008l.004-.011l.017-.43l-.003-.012l-.01-.01z"/><path fill="currentColor" d="M16.06 10.94a1.5 1.5 0 0 1 0 2.12l-5.656 5.658a1.5 1.5 0 1 1-2.121-2.122L12.879 12L8.283 7.404a1.5 1.5 0 0 1 2.12-2.122l5.658 5.657Z"/></g></svg>
+        </button>
         
     </nav>
 
@@ -69,6 +78,6 @@
 <script src="js/nav.js"></script>
 
 <script src="js/vis1.js"></script>
-
+<script src="js/m4v.js"></script>
 </body>
 </html>
