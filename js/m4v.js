@@ -406,7 +406,7 @@ async function makeVisualization() {
     /**
      * @type {ExportFormat}
      */
-    const subwayData = await d3.json("/assets/m4v/line_export.json"); 
+    const subwayData = await d3.json("assets/m4v/line_export.json"); 
 
 
     const stationNamesList = (() => {
@@ -448,7 +448,7 @@ async function makeVisualization() {
     /**
      * @type {{name: string, minutesLost: number}[]}
      */
-    const minutesLostData = await d3.json("/assets/m4v/delay_minutes_2024.json");
+    const minutesLostData = await d3.json("assets/m4v/delay_minutes_2024.json");
     const minutesOnly = minutesLostData.map(m => m.minutesLost);
 
     const lowest = d3.min(minutesOnly);
