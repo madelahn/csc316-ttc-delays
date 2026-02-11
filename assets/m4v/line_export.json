@@ -1,0 +1,636 @@
+{
+    "grid_width": 36,
+    "grid_height": 23,
+    "lines": [
+        {
+            "id": 1,
+            "name": "Line 1 Yonge-University",
+            "color": [
+                248,
+                195,
+                2
+            ],
+            "stations": [
+                {
+                    "station_name": "finch",
+                    "x": 20,
+                    "y": 4,
+                    "name_location": "MR"
+                },
+                {
+                    "station_name": "north york centre",
+                    "x": 20,
+                    "y": 5,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "sheppard-yonge",
+                    "x": 20,
+                    "y": 6,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "york mills",
+                    "x": 20,
+                    "y": 7,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "lawrence",
+                    "x": 20,
+                    "y": 9,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "eglinton",
+                    "x": 20,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "davisville",
+                    "x": 20,
+                    "y": 12,
+                    "name_location": "MR"
+                },
+                {
+                    "station_name": "st clair",
+                    "x": 20,
+                    "y": 13,
+                    "name_location": "MR"
+                },
+                {
+                    "station_name": "summerhill",
+                    "x": 20,
+                    "y": 14,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "rosedale",
+                    "x": 20,
+                    "y": 15,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "bloor-yonge",
+                    "x": 20,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "wellesley",
+                    "x": 20,
+                    "y": 17,
+                    "name_location": "MR"
+                },
+                {
+                    "station_name": "college",
+                    "x": 20,
+                    "y": 18,
+                    "name_location": "MR"
+                },
+                {
+                    "station_name": "tmu",
+                    "x": 20,
+                    "y": 19,
+                    "name_location": "MR"
+                },
+                {
+                    "station_name": "queen",
+                    "x": 20,
+                    "y": 20,
+                    "name_location": "MR"
+                },
+                {
+                    "station_name": "king",
+                    "x": 20,
+                    "y": 21,
+                    "name_location": "MR"
+                },
+                {
+                    "station_name": "union",
+                    "x": 18.25,
+                    "y": 22,
+                    "name_location": "BM"
+                },
+                {
+                    "station_name": "st andrew",
+                    "x": 16.5,
+                    "y": 21,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "osgoode",
+                    "x": 16.5,
+                    "y": 20,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "st patrick",
+                    "x": 16.5,
+                    "y": 19,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "queen's park",
+                    "x": 16.5,
+                    "y": 18,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "museum",
+                    "x": 16.5,
+                    "y": 17,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "st george",
+                    "x": 16,
+                    "y": 15.33,
+                    "name_location": "TM"
+                },
+                {
+                    "station_name": "spadina",
+                    "x": 14,
+                    "y": 15.33,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "dupont",
+                    "x": 14,
+                    "y": 14,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "st clair west",
+                    "x": 14,
+                    "y": 13,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "cedarvale",
+                    "x": 12,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "glencairn",
+                    "x": 12,
+                    "y": 10,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "lawrence west",
+                    "x": 12,
+                    "y": 9,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "yorkdale",
+                    "x": 12,
+                    "y": 8,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "wilson",
+                    "x": 12,
+                    "y": 7,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "sheppard west",
+                    "x": 12,
+                    "y": 6,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "downsview park",
+                    "x": 11,
+                    "y": 5,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "finch west",
+                    "x": 10,
+                    "y": 4,
+                    "name_location": "MR"
+                },
+                {
+                    "station_name": "york university",
+                    "x": 9,
+                    "y": 3,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "pioneer village",
+                    "x": 8,
+                    "y": 2,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "highway 407",
+                    "x": 7,
+                    "y": 1,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "vaughan metropolitan centre",
+                    "x": 6,
+                    "y": 0,
+                    "name_location": "ML"
+                }
+            ]
+        },
+        {
+            "id": 2,
+            "name": "Line 2 Bloor-Danforth",
+            "color": [
+                22,
+                167,
+                83
+            ],
+            "stations": [
+                {
+                    "station_name": "kipling",
+                    "x": 0,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "islington",
+                    "x": 1,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "royal york",
+                    "x": 2,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "old mill",
+                    "x": 3,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "jane",
+                    "x": 4,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "runnymede",
+                    "x": 5,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "high park",
+                    "x": 6,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "keele",
+                    "x": 7,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "dundas west",
+                    "x": 8,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "lansdowne",
+                    "x": 9,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "dufferin",
+                    "x": 10,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "ossington",
+                    "x": 11,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "christie",
+                    "x": 12,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "bathurst",
+                    "x": 13,
+                    "y": 16,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "spadina-bd",
+                    "x": 14,
+                    "y": 16,
+                    "name_location": "-"
+                },
+                {
+                    "station_name": "st george-bd",
+                    "x": 16,
+                    "y": 16,
+                    "name_location": "-"
+                },
+                {
+                    "station_name": "bay",
+                    "x": 18.125,
+                    "y": 16,
+                    "name_location": "BM"
+                },
+                {
+                    "station_name": "bloor-yonge-bd",
+                    "x": 20.33,
+                    "y": 15.66,
+                    "name_location": "-"
+                },
+                {
+                    "station_name": "sherbourne",
+                    "x": 21,
+                    "y": 16,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "castle frank",
+                    "x": 22,
+                    "y": 16,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "broadview",
+                    "x": 23,
+                    "y": 16,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "chester",
+                    "x": 24,
+                    "y": 16,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "pape",
+                    "x": 25,
+                    "y": 16,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "donlands",
+                    "x": 26,
+                    "y": 16,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "greenwood",
+                    "x": 27,
+                    "y": 16,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "coxwell",
+                    "x": 28,
+                    "y": 16,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "woodbine",
+                    "x": 29,
+                    "y": 16,
+                    "name_location": "BR"
+                },
+                {
+                    "station_name": "main street",
+                    "x": 30,
+                    "y": 16,
+                    "name_location": "BR"
+                },
+                {
+                    "station_name": "victoria park",
+                    "x": 32,
+                    "y": 15,
+                    "name_location": "BR"
+                },
+                {
+                    "station_name": "warden",
+                    "x": 33,
+                    "y": 13,
+                    "name_location": "BR"
+                },
+                {
+                    "station_name": "kennedy",
+                    "x": 35,
+                    "y": 11,
+                    "name_location": "BR"
+                }
+            ]
+        },
+        {
+            "id": 4,
+            "name": "Line 4 Sheppard",
+            "color": [179, 32, 120],
+            "stations": [
+                {
+                    "station_name": "sheppard-yonge-sh",
+                    "x": 20.33,
+                    "y": 6,
+                    "name_location": "-"
+                },
+                {
+                    "station_name": "bayview",
+                    "x": 23,
+                    "y": 6,
+                    "name_location": "TM"
+                },
+                {
+                    "station_name": "bessarion",
+                    "x": 24,
+                    "y": 6,
+                    "name_location": "BM"
+                },
+                {
+                    "station_name": "leslie",
+                    "x": 25,
+                    "y": 6,
+                    "name_location": "TM"
+                },
+                {
+                    "station_name": "don mills",
+                    "x": 27,
+                    "y": 6,
+                    "name_location": "MR"
+                }
+            ]
+        },
+        {
+            "id": 5,
+            "name": "Line 5 Eglinton",
+            "color": [248, 112, 5],
+            "stations": [
+                {
+                    "station_name": "mount dennis",
+                    "x": 7,
+                    "y": 11,
+                    "name_location": "ML"
+                },
+                {
+                    "station_name": "keelesdale",
+                    "x": 8,
+                    "y": 11,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "caledonia",
+                    "x": 9,
+                    "y": 11,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "fairbank",
+                    "x": 10,
+                    "y": 11,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "oakwood",
+                    "x": 11,
+                    "y": 11,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "cedarvale",
+                    "x": 12,
+                    "y": 11,
+                    "name_location": "-"
+                },
+                {
+                    "station_name": "forest hill",
+                    "x": 15,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "chaplin",
+                    "x": 17,
+                    "y": 11,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "avenue",
+                    "x": 18,
+                    "y": 11,
+                    "name_location": "BL"
+                },
+                {
+                    "station_name": "eglinton",
+                    "x": 20,
+                    "y": 11,
+                    "name_location": "-"
+                },
+                {
+                    "station_name": "mount pleasant",
+                    "x": 21,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "leaside",
+                    "x": 22,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "laird",
+                    "x": 23,
+                    "y": 11,
+                    "name_location": "BR"
+                },
+                {
+                    "station_name": "sunnybrook park",
+                    "x": 24,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "don valley",
+                    "x": 25,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "aga khan park & museum",
+                    "x": 26,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "wynford",
+                    "x": 27,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "sloane",
+                    "x": 28,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "o'connor",
+                    "x": 29,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "pharmacy",
+                    "x": 30,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "hakimi lebovic",
+                    "x": 31,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "golden mile",
+                    "x": 32,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "birchmount",
+                    "x": 33,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "ionview",
+                    "x": 34,
+                    "y": 11,
+                    "name_location": "TR"
+                },
+                {
+                    "station_name": "kennedy",
+                    "x": 35,
+                    "y": 11,
+                    "name_location": "-"
+                }
+            ]
+        }
+    ]
+}
