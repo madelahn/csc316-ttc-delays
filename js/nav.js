@@ -73,8 +73,19 @@
         }
     });
 
-    // Initialize - show first section
+    // Init - show first section
     sections[0].style.display = 'block';
     sections[0].classList.add('active');
     indicator.textContent = `1 of ${sections.length}`;
     prevBtn.disabled = true;
+
+    // Accent bar animation
+    const accentBar = d3.select('#accent-bar');
+    const barWidth = 1400;
+
+    accentBar.selectAll('*')
+        .attr('transform', `translate(-${barWidth}, 0)`)
+        .transition()
+        .duration(1200)
+        .ease(d3.easeQuadOut)
+        .attr('transform', 'translate(0, 0)');

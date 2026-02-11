@@ -3,6 +3,7 @@
 :root {
     --accent1: #f8c300;
     --accent2: #da251d;
+    --accent3: #999;
 }
 
 * {
@@ -12,13 +13,13 @@
 body {
     margin: 0;
     padding: 0;
-    background-color: #000;
+    background-color: #0C0C0E;
     color: #fff;
     overflow-x: hidden;
 }
 
 section {
-    padding: 40px 24px;
+    padding: 24px 36px;
     margin: 0 auto;
     display: flex;
 }
@@ -43,7 +44,11 @@ h3 {
     font-style: italic;
     font-weight: 400;
     font-size: 1.75rem;
-    color: var(--accent1);
+    color: var(--accent3);
+}
+
+p {
+    font-size: 1.2rem;
 }
 
 #intro {
@@ -126,8 +131,5 @@ h3 {
     color: #333;
     min-width: 120px;
     text-align: center;
-}
-
-.accent-bar {
-    position: absolute;
+    margin-top: 12px;
 }
