@@ -22,6 +22,19 @@
       how to use linear scales with three or more checkpoints.
 */
 
+const global_lowest = 0;
+const global_highest = 2600;
+
+let selectedYear = "2024";
+/**
+ * @type {string[]}
+ */
+let selectedMonths = [];
+/**
+ * @type {string[]}
+ */
+let selectedCodes = [];
+
 /** @typedef {import('d3')} d3 */
 /** @type {d3} */
 const d3 = window.d3;
@@ -34,7 +47,6 @@ const d3 = window.d3;
 
     {name: string, minutesLost: number}
 */
-
 
 /**
  * @typedef {Object} StationEntry
@@ -50,7 +62,6 @@ const d3 = window.d3;
  * @property {string} color - CSS-compatible color for the highlight.
  * @property {radius} number - How big the circle highlighting the station is.
  */
-
 
 /**
  * @typedef {Object} SegmentEntry
@@ -101,8 +112,44 @@ const d3 = window.d3;
  * @property {string} color - CSS color string for the segment highlight.
  */
 
-// --- Main Class ---
+/**
+     * 
+     * @param {{
+    name: string;
+    minutesLost: number;
+}[]} minutesLostData 
+     */
+const getHighlightInfo = (minutesLostData) => {
 
+  console.log("getHighlightInfo -", minutesLostData);
+
+
+
+  const lowest = global_lowest; // d3.min(minutesOnly);
+  const highest = global_highest; // d3.max(minutesOnly);
+  const middle = (lowest + highest) * 0.75;
+
+  const colorScale = d3
+    .scaleLinear()
+    .domain([lowest, middle, highest])
+    .range(["yellow", "red", "darkred"])
+    .interpolate(d3.interpolateLab);
+  const radiusScale = d3.scaleLinear().domain([lowest, highest]).range([3, 25]);
+  const highlightInfo = minutesLostData.map((mld) => {
+    const name = mld.name;
+    const minsLost = mld.minutesLost;
+    const color = colorScale(minsLost);
+    const radius = radiusScale(minsLost);
+    return {
+      name: name,
+      color: color,
+      radius: radius,
+    };
+  });
+  return highlightInfo.toSorted((a, b) => a.radius - b.radius);
+};
+
+// --- Main Class ---
 
 class SubwayVisualizer {
   /**
@@ -111,17 +158,17 @@ class SubwayVisualizer {
    */
   constructor(containerId, options = {}) {
     this.container = d3.select(containerId);
-    
+
     this.width = options.width || 800;
     this.height = options.height || 600;
     this.padding = options.padding || 50;
-    
+
     this.lineThickness = options.lineThickness || 4;
     this.dotRadius = options.dotRadius || 4;
-    this.fontFamily = options.fontFamily || 'sans-serif';
+    this.fontFamily = options.fontFamily || "sans-serif";
 
-    this.backgroundColor = options.backgroundColor || '#f9f9f9';
-    this.textColor = options.textColor || 'black';
+    this.backgroundColor = options.backgroundColor || "#f9f9f9";
+    this.textColor = options.textColor || "black";
 
     this.svg = this.container
       .append("svg")
@@ -151,75 +198,90 @@ class SubwayVisualizer {
 
   render(data) {
     this.data = data;
-    
-    this.scales.x = d3.scaleLinear()
+
+    this.scales.x = d3
+      .scaleLinear()
       .domain([0, data.grid_width])
       .range([this.padding, this.width - this.padding]);
 
-    this.scales.y = d3.scaleLinear()
+    this.scales.y = d3
+      .scaleLinear()
       .domain([0, data.grid_height])
-      .range([this.padding, this.height - this.padding]); 
+      .range([this.padding, this.height - this.padding]);
 
     // LINE GENERATOR
-    const lineGenerator = d3.line()
-      .x(d => this.scales.x(d.x))
-      .y(d => this.scales.y(d.y))
+    const lineGenerator = d3
+      .line()
+      .x((d) => this.scales.x(d.x))
+      .y((d) => this.scales.y(d.y))
       .curve(d3.curveCatmullRom.alpha(0.5));
 
     // LINE DRAWER
-    this.layers.lines.selectAll(".subway-line")
-      .data(data.lines, d => d.id)
+    this.layers.lines
+      .selectAll(".subway-line")
+      .data(data.lines, (d) => d.id)
       .join(
-        enter => enter.append("path")
-          .attr("class", "subway-line")
-          .attr("fill", "none")
-          .attr("stroke-width", this.lineThickness)
-          .attr("stroke-opacity", 0)
-          .call(enter => enter.transition().duration(750).attr("stroke-opacity", 1)),
-        update => update,
-        exit => exit.remove()
+        (enter) =>
+          enter
+            .append("path")
+            .attr("class", "subway-line")
+            .attr("fill", "none")
+            .attr("stroke-width", this.lineThickness)
+            .attr("stroke-opacity", 0)
+            .call((enter) =>
+              enter.transition().duration(750).attr("stroke-opacity", 1),
+            ),
+        (update) => update,
+        (exit) => exit.remove(),
       )
-      .attr("d", d => lineGenerator(d.stations))
-      .attr("stroke", d => `rgb(${d.color.join(",")})`);
+      .attr("d", (d) => lineGenerator(d.stations))
+      .attr("stroke", (d) => `rgb(${d.color.join(",")})`);
 
     // STATION DRAWER
-    const allStations = data.lines.flatMap(line => 
-      line.stations.map(s => ({ ...s, lineColor: line.color, lineId: line.id }))
+    const allStations = data.lines.flatMap((line) =>
+      line.stations.map((s) => ({
+        ...s,
+        lineColor: line.color,
+        lineId: line.id,
+      })),
     );
 
-    this.layers.stations.selectAll(".station-dot")
+    this.layers.stations
+      .selectAll(".station-dot")
       .data(allStations)
       .join("circle")
       .attr("class", "station-dot")
-      .attr("cx", d => this.scales.x(d.x))
-      .attr("cy", d => this.scales.y(d.y))
+      .attr("id", (d) => `station-dot-${d.station_name}`)
+      .attr("cx", (d) => this.scales.x(d.x))
+      .attr("cy", (d) => this.scales.y(d.y))
       .attr("r", this.dotRadius)
       .attr("fill", "white")
-      .attr("stroke", d => `rgb(${d.lineColor.join(",")})`)
+      .attr("stroke", (d) => `rgb(${d.lineColor.join(",")})`)
       .attr("stroke-width", 2);
 
-    const labelStations = allStations.filter(s => s.name_location !== '-');
+    const labelStations = allStations.filter((s) => s.name_location !== "-");
 
     /**
      * Make it sentence case.
      * @param {string} text name of the station.
      */
     const sentence_case = (text) => {
-        return text
+      return text
         .toLowerCase()
         .split(/([ -])/) // capture spaces and dashes
-        .map(part => {
-        if (part === ' ' || part === '-') return part;
-        return part.charAt(0).toUpperCase() + part.slice(1);
+        .map((part) => {
+          if (part === " " || part === "-") return part;
+          return part.charAt(0).toUpperCase() + part.slice(1);
         })
-        .join('');
-    }
+        .join("");
+    };
 
-    this.layers.labels.selectAll(".station-label")
+    this.layers.labels
+      .selectAll(".station-label")
       .data(labelStations)
       .join("text")
       .attr("class", "station-label")
-      .text(d => sentence_case(d.station_name))
+      .text((d) => sentence_case(d.station_name))
       .attr("font-family", this.fontFamily)
       .attr("font-size", "10px")
       .style("fill", this.textColor)
@@ -231,7 +293,7 @@ class SubwayVisualizer {
     const el = d3.select(element);
     const x = this.scales.x(d.x);
     const y = this.scales.y(d.y);
-    const offset = 8; 
+    const offset = 8;
 
     el.attr("transform", null)
       .attr("dy", "0.35em")
@@ -240,81 +302,92 @@ class SubwayVisualizer {
 
     switch (d.name_location) {
       case "TR":
-        el.attr("transform", `translate(${x + offset}, ${y - offset}) rotate(-45)`)
-          .style("text-anchor", "start");
+        el.attr(
+          "transform",
+          `translate(${x + offset}, ${y - offset}) rotate(-45)`,
+        ).style("text-anchor", "start");
         break;
       case "TL":
-        el.attr("transform", `translate(${x - offset}, ${y - offset}) rotate(-45)`)
-          .style("text-anchor", "end");
+        el.attr(
+          "transform",
+          `translate(${x - offset}, ${y - offset}) rotate(-45)`,
+        ).style("text-anchor", "end");
         break;
       case "TM":
-        el.attr("x", x).attr("y", y - offset - 5)
+        el.attr("x", x)
+          .attr("y", y - offset - 5)
           .style("text-anchor", "middle");
         break;
 
       case "MR":
-        el.attr("x", x + offset).attr("y", y)
+        el.attr("x", x + offset)
+          .attr("y", y)
           .style("text-anchor", "start");
         break;
       case "ML":
-        el.attr("x", x - offset).attr("y", y)
+        el.attr("x", x - offset)
+          .attr("y", y)
           .style("text-anchor", "end");
         break;
       case "MM":
-        el.attr("x", x).attr("y", y)
-          .style("text-anchor", "middle");
+        el.attr("x", x).attr("y", y).style("text-anchor", "middle");
         break;
 
       case "BR":
-        el.attr("transform", `translate(${x + offset}, ${y + offset}) rotate(45)`)
-          .style("text-anchor", "start");
+        el.attr(
+          "transform",
+          `translate(${x + offset}, ${y + offset}) rotate(45)`,
+        ).style("text-anchor", "start");
         break;
       case "BL":
-        el.attr("transform", `translate(${x - offset}, ${y + offset}) rotate(-45)`)
-          .style("text-anchor", "end");
+        el.attr(
+          "transform",
+          `translate(${x - offset}, ${y + offset}) rotate(-45)`,
+        ).style("text-anchor", "end");
         break;
       case "BM":
-        el.attr("x", x).attr("y", y + offset + 8)
+        el.attr("x", x)
+          .attr("y", y + offset + 8)
           .style("text-anchor", "middle");
         break;
 
       default:
-        el.attr("x", x + offset).attr("y", y)
+        el.attr("x", x + offset)
+          .attr("y", y)
           .style("text-anchor", "start");
     }
   }
-  
-/**
+
+  /**
    * Highlights stations with support for individual styling.
-   * * @param {{ name: string, color?: string, radius?: number }[]} requests 
+   * * @param {{ name: string, color?: string, radius?: number }[]} requests
    * List of stations to highlight. Can be a simple string name or an object with style overrides.
    * @param {Object} defaultStyle - Fallback styles if not specified in the request object.
    */
   highlightStations(requests) {
-
     const defaultStyle = {};
     if (!this.data) return;
 
     const baseColor = defaultStyle.color || "rgba(255, 215, 0, 0.5)";
     const baseRadius = defaultStyle.radius || this.dotRadius * 4;
 
-    const standardizedRequests = requests.map(req => {
-      if (typeof req === 'string') {
+    const standardizedRequests = requests.map((req) => {
+      if (typeof req === "string") {
         return { name: req, color: baseColor, radius: baseRadius };
       }
       return {
         name: req.name,
         color: req.color || baseColor,
-        radius: req.radius || baseRadius
+        radius: req.radius || baseRadius,
       };
     });
 
     const targets = [];
-    standardizedRequests.forEach(req => {
+    standardizedRequests.forEach((req) => {
       let foundStation = null;
-      
+
       for (const line of this.data.lines) {
-        const s = line.stations.find(st => st.station_name === req.name);
+        const s = line.stations.find((st) => st.station_name === req.name);
         if (s) {
           foundStation = s;
           break;
@@ -324,150 +397,156 @@ class SubwayVisualizer {
       // this ends up being unused since interchanges have to be disambiguated.
       // except for line 5, we can ignore that.
       if (foundStation) {
-        const isDuplicate = targets.some(t => t.x === foundStation.x && t.y === foundStation.y);
+        const isDuplicate = targets.some(
+          (t) => t.x === foundStation.x && t.y === foundStation.y,
+        );
         if (!isDuplicate) {
           targets.push({
             x: foundStation.x,
             y: foundStation.y,
             station_name: foundStation.station_name,
             fillColor: req.color,
-            targetRadius: req.radius
+            targetRadius: req.radius,
           });
         }
       }
     });
 
-    this.layers.bubbles.selectAll(".highlight-bubble")
-      .data(targets, d => d.station_name + d.x + d.y)
+    this.layers.bubbles
+      .selectAll(".highlight-bubble")
+      .data(targets, (d) => d.station_name + d.x + d.y)
       .join(
-        enter => enter.append("circle")
-          .attr("class", "highlight-bubble")
-          .attr("r", 0) // Animate from 0
-          .attr("cx", d => this.scales.x(d.x))
-          .attr("cy", d => this.scales.y(d.y))
-          .attr("fill", d => d.fillColor) 
-          .call(enter => enter.transition().duration(500)
-            .attr("r", d => d.targetRadius)
-          ),
-        update => update.transition().duration(500)
-          .attr("r", d => d.targetRadius)
-          .attr("fill", d => d.fillColor),
-        exit => exit.transition().duration(300).attr("r", 0).remove()
+        (enter) =>
+          enter
+            .append("circle")
+            .attr("class", "highlight-bubble")
+            .attr("r", 0) // Animate from 0
+            .attr("cx", (d) => this.scales.x(d.x))
+            .attr("cy", (d) => this.scales.y(d.y))
+            .attr("fill", (d) => d.fillColor)
+            .call((enter) =>
+              enter
+                .transition()
+                .duration(500)
+                .attr("r", (d) => d.targetRadius),
+            ),
+        (update) =>
+          update
+            .transition()
+            .duration(500)
+            .attr("r", (d) => d.targetRadius)
+            .attr("fill", (d) => d.fillColor),
+        (exit) => exit.transition().duration(300).attr("r", 0).remove(),
       );
   }
 
   /**
    * Highlights line segments when needed.
-   * 
-   * @param {SegmentEntry[]} segments 
+   *
+   * @param {SegmentEntry[]} segments
    * @returns void
    */
   highlightSegments(segments) {
     if (!this.data) return;
 
-    const segmentData = segments.map(seg => {
-      const line = this.data.lines.find(l => l.id === seg.lineId);
-      if (!line) return null;
+    const segmentData = segments
+      .map((seg) => {
+        const line = this.data.lines.find((l) => l.id === seg.lineId);
+        if (!line) return null;
 
-      const idxA = line.stations.findIndex(s => s.station_name === seg.stationA);
-      const idxB = line.stations.findIndex(s => s.station_name === seg.stationB);
+        const idxA = line.stations.findIndex(
+          (s) => s.station_name === seg.stationA,
+        );
+        const idxB = line.stations.findIndex(
+          (s) => s.station_name === seg.stationB,
+        );
 
-      if (idxA === -1 || idxB === -1) return null;
+        if (idxA === -1 || idxB === -1) return null;
 
-      // Note: Because we are highlighting adjacent stations, 
-      // a simple linear line is cleaner than trying to re-calculate the CatmullRom spline segment.
-      const p1 = line.stations[idxA];
-      const p2 = line.stations[idxB];
-      
-      return { 
-        id: `${seg.lineId}-${seg.stationA}-${seg.stationB}`,
-        points: [p1, p2], 
-        color: seg.color 
-      };
-    }).filter(Boolean);
+        // Note: Because we are highlighting adjacent stations,
+        // a simple linear line is cleaner than trying to re-calculate the CatmullRom spline segment.
+        const p1 = line.stations[idxA];
+        const p2 = line.stations[idxB];
 
-    const segmentLineGen = d3.line()
-      .x(d => this.scales.x(d.x))
-      .y(d => this.scales.y(d.y))
-      .curve(d3.curveLinear); 
+        return {
+          id: `${seg.lineId}-${seg.stationA}-${seg.stationB}`,
+          points: [p1, p2],
+          color: seg.color,
+        };
+      })
+      .filter(Boolean);
 
-    this.layers.highlights.selectAll(".segment-highlight")
-      .data(segmentData, d => d.id)
+    const segmentLineGen = d3
+      .line()
+      .x((d) => this.scales.x(d.x))
+      .y((d) => this.scales.y(d.y))
+      .curve(d3.curveLinear);
+
+    this.layers.highlights
+      .selectAll(".segment-highlight")
+      .data(segmentData, (d) => d.id)
       .join("path")
       .attr("class", "segment-highlight")
       .attr("fill", "none")
-      .attr("stroke", d => d.color)
+      .attr("stroke", (d) => d.color)
       .attr("stroke-width", this.lineThickness + 4) // Make highlight slightly thicker
       .attr("stroke-linecap", "round")
-      .attr("d", d => segmentLineGen(d.points));
+      .attr("d", (d) => segmentLineGen(d.points));
   }
 }
 
-
 async function makeVisualization() {
+  /**
+   * @type {ExportFormat}
+   */
+  const subwayData = await d3.json("assets/m4v/line_export.json");
+
+  const stationNamesList = (() => {
     /**
-     * @type {ExportFormat}
+     * @type {string[]}
      */
-    const subwayData = await d3.json("assets/m4v/line_export.json");
+    const stn_names = [];
+    for (const line of subwayData.lines) {
+      for (const stn of line.stations) {
+        stn_names.push(stn.station_name);
+      }
+    }
+    return stn_names;
+  })();
 
-    const stationNamesList = (() => {
-        /**
-         * @type {string[]}
-         */
-        const stn_names = [];
-        for(const line of subwayData.lines) {
-            for (const stn of line.stations) {
-                stn_names.push(stn.station_name);
-            }
-        }
-        return stn_names;
-    })();
-    // console.log(stationNamesList.toSorted());
+  /**
+   * A set of all station names
+   */
+  const allStationNames = new Set();
 
-    /**
-     * A set of all station names
-     */
-    const allStationNames = new Set();
+  // Original dimensions: 800x500, line thickness 6; mess around to see what works best
+  const map = new SubwayVisualizer("#vis4", {
+    width: 800,
+    height: 600,
+    padding: 50,
+    lineThickness: 8,
+    dotRadius: 5,
+    fontFamily: "Helvetica, Arial, sans-serif",
+    backgroundColor: "rgba(0, 0, 0, 0)",
+    textColor: "#f9f9f9",
+  });
 
-    // Original dimensions: 800x500, line thickness 6; mess around to see what works best
-    const map = new SubwayVisualizer("#vis4", {
-        width: 800,
-        height: 600,
-        padding: 50,
-        lineThickness: 8,
-        dotRadius: 5,
-        fontFamily: 'Helvetica, Arial, sans-serif',
-        backgroundColor: 'rgba(0, 0, 0, 0)',
-        textColor: '#f9f9f9'
-    });
+  // /**
+  //  * @type {{name: string, minutesLost: number}[]}
+  //  */
+  // const minutesLostData = await d3.json("assets/m4v/delay_minutes_2024.json");
 
-    /**
-     * @type {{name: string, minutesLost: number}[]}
-     */
-    const minutesLostData = await d3.json("assets/m4v/delay_minutes_2024.json");
-    const minutesOnly = minutesLostData.map(m => m.minutesLost);
+  const minutesLostData = await getDelayData(
+    selectedYear,
+    selectedMonths,
+    selectedCodes,
+  );
+  // console.log(minutesLostData.toSorted((a, b) => a.name.localeCompare(b.name)));
+  const minutesOnly = minutesLostData.map((m) => m.minutesLost);
 
-    const lowest = d3.min(minutesOnly);
-    const highest = d3.max(minutesOnly);
-    const middle = (lowest + highest) * 0.75;
+  const highlightInfo = getHighlightInfo(minutesLostData);
 
-    const colorScale = d3.scaleLinear().domain( [lowest, middle, highest]).range(['yellow', 'red', 'darkred']).interpolate(d3.interpolateLab);
-    const radiusScale = d3.scaleLinear().domain([lowest, highest])
-                            .range([3, 25]);
-
-    const highlightInfo = minutesLostData.map(mld => {
-        const name = mld.name;
-        const minsLost = mld.minutesLost;
-        const color = colorScale(minsLost);
-        const radius = radiusScale(minsLost);
-        return ({
-            name: name,
-            color: color,
-            radius: radius
-        });
-    });
-
-    /*
+  /*
         SETS THE HIGHLIGHT STATE!!!
         The MAX delay (darkest red) is 2209.
         The lighest can effectively be treated as 0.
@@ -479,39 +558,247 @@ async function makeVisualization() {
         Line 5 is unused because it has not opened yet.
     */
 
-    // Watch for when vis4 section becomes active via the navigation
-    const vis4Section = document.querySelector("#vis4-section");
+  // Watch for when vis4 section becomes active via the navigation
+  const vis4Section = document.querySelector("#vis4-section");
 
-    if (vis4Section) {
-        let wasActive = false;
+  if (vis4Section) {
+    let wasActive = false;
 
-        // Use MutationObserver to watch for class changes
-        const observer = new MutationObserver(() => {
-            const isActive = vis4Section.classList.contains('active');
+    // Use MutationObserver to watch for class changes
+    const observer = new MutationObserver(() => {
+      const isActive = vis4Section.classList.contains("active");
 
-            // Only trigger when transitioning from inactive to active
-            if (isActive && !wasActive) {
-                // Clear data binding and remove elements
-                map.layers.lines.selectAll(".subway-line").data([]).exit().remove();
-                map.layers.stations.selectAll(".station-dot").data([]).exit().remove();
-                map.layers.bubbles.selectAll(".highlight-bubble").data([]).exit().remove();
-                map.layers.labels.selectAll(".station-label").data([]).exit().remove();
+      // Only trigger when transitioning from inactive to active
+      if (isActive && !wasActive) {
+        // Clear data binding and remove elements
+        map.layers.lines.selectAll(".subway-line").data([]).exit().remove();
+        map.layers.stations.selectAll(".station-dot").data([]).exit().remove();
+        map.layers.bubbles
+          .selectAll(".highlight-bubble")
+          .data([])
+          .exit()
+          .remove();
+        map.layers.labels.selectAll(".station-label").data([]).exit().remove();
 
-                // Small delay to let the section slide in first
-                setTimeout(() => {
-                    map.render(subwayData);
-                    map.highlightStations(highlightInfo.toSorted((a,b)=>(a.radius-b.radius)));
-                }, 100);
-            }
+        // Small delay to let the section slide in first
+        setTimeout(() => {
+          map.render(subwayData);
+          map.highlightStations(highlightInfo);
+        }, 100);
+      }
 
-            wasActive = isActive;
-        });
+      wasActive = isActive;
+    });
 
-        observer.observe(vis4Section, {
-            attributes: true,
-            attributeFilter: ['class']
-        });
-    }
-
+    observer.observe(vis4Section, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  }
+  return map;
 }
-makeVisualization().then(() => {});
+
+const validYears = {
+  2025: "TTC Subway Delay Data since 2025.csv",
+  // 2018: "ttc-subway-delay-data-2018.csv",
+  // 2019: "ttc-subway-delay-data-2019.csv",
+  // 2020: "ttc-subway-delay-data-2020.csv",
+  // 2021: "ttc-subway-delay-data-2021.csv",
+  2022: "ttc-subway-delay-data-2022.csv",
+  2023: "ttc-subway-delay-data-2023.csv",
+  2024: "ttc-subway-delay-data-2024.csv",
+};
+
+/**
+ * Returns the delay data. Most of the code was done by myself,
+ * although I did ask AI for the existence of some functions.
+ *
+ * @param {string} year determines the dataset used (valid: 2018-2025)
+ * @param {number[]} months_ COUNTS FROM 1 / only display these months, or blank for all.
+ * @param {string[]} delay_codes filter by these delay codes, or blank for all
+ * @returns {Promise<{name: string, minutesLost: number}[]>}
+ */
+async function getDelayData(year, months_, delay_codes) {
+  const months = months_.map((v) => {
+    if (typeof v === "string") {
+      return safeParseInt(v) || 1;
+    } else {
+      return v;
+    }
+  });
+
+  /**
+   * @type {{changeFrom: string, changeTo: string}[]}
+   */
+  const stationAliases = [
+    { changeFrom: "bloor", changeTo: "bloor-yonge" },
+    { changeFrom: "yonge bd", changeTo: "bloor-yonge-bd" },
+    { changeFrom: "st george yus", changeTo: "st george" },
+    { changeFrom: "st george bd", changeTo: "st george-bd" },
+    { changeFrom: "spadina yus", changeTo: "spadina" },
+    { changeFrom: "spadina bd", changeTo: "spadina-bd" },
+    { changeFrom: "sheppard", changeTo: "sheppard-yonge" },
+    { changeFrom: "eglinton west", changeTo: "cedarvale" },
+    { changeFrom: "vaughan mc", changeTo: "vaughan metropolitan centre" },
+    { changeFrom: "dundas", changeTo: "tmu" },
+    { changeFrom: "sheppard-yonge", changeTo: "sheppard-yonge-sh" },
+    { changeFrom: "kennedy bd", changeTo: "kennedy" },
+    { changeFrom: "kennedy srt", changeTo: "kennedy-srt" },
+  ];
+  /**
+   *
+   * @param {string} s station. or something. MUST BE IN LOWERCASE
+   * @return {string}
+   */
+  const stripStation = (s) => {
+    return s.replace(" station", "").replace("statio", "");
+  };
+  /**
+   *
+   * @param {string} s
+   * @returns {string}
+   */
+  const renameStation = (s) => {
+    s = s.replace(/\s*\(.*/, "").trim();
+    s = s.replace("ctr", "centre");
+    for (const staa of stationAliases) {
+      if (s === staa.changeFrom) {
+        return staa.changeTo;
+      }
+    }
+    return s;
+  };
+
+  const fileName = validYears[year];
+  if (fileName === undefined) {
+    console.error("Invalid year name!");
+    return undefined;
+  }
+  /*
+    Relative URL to the corresponding CSV file.
+  */
+  const filePath = `data/m4v_delays/${fileName}`;
+
+  const safeParseInt = (s) => {
+    try {
+      return parseInt(s);
+    } catch (e) {
+      return undefined;
+    }
+  };
+  // Date,Time,Day,Station,Code,Min Delay,Min Gap,Bound,Line,Vehicle
+  const csvContent = await d3.csv(filePath, (d) => {
+    const dateObj = d["Date"].split("/");
+    const timeObj = d["Time"].split(":");
+    // if ANY of these fields are null or undefined,
+    // this row shall be filtered out
+    const prelimObject = {
+      year: safeParseInt(dateObj[0]),
+      month: safeParseInt(dateObj[1]),
+      day: safeParseInt(dateObj[2]),
+      hour: safeParseInt(timeObj[0]),
+      minute: safeParseInt(timeObj[1]),
+      station: d["Station"],
+      code: d["Code"],
+      minDelay: d["Min Delay"],
+      minGap: d["Min Gap"],
+      bound: d["Bound"],
+      line: d["Line"],
+      vehicle: d["Vehicle"],
+    };
+    const hasUndefined = Object.values(prelimObject).some(
+      (v) => v === undefined || v === null,
+    );
+    if (hasUndefined) {
+      return undefined;
+    }
+    /**
+     * @type {{ [K in keyof (typeof prelimObject)]-?: NonNullable<(typeof prelimObject)[K]> }}
+     */
+    const prelimObj2 = prelimObject;
+    return prelimObj2;
+  });
+
+  const mappedCsv = csvContent.map((v) => v);
+
+  // contains delay instances only I want to ever deal with
+  const filtered = mappedCsv.filter((d) => {
+    const monthsSet = new Set(months);
+    const delayCodesSet = new Set(delay_codes);
+    return (
+      (months.length === 0 || monthsSet.has(d.month)) &&
+      (delay_codes.length === 0 || delayCodesSet.has(d.code))
+    );
+  });
+  // thanks gpt for telling me that rollup exists
+  const rolledUp = d3.rollup(
+    filtered,
+    (v) => d3.sum(v, (d) => d.minDelay),
+    (d) => d.station,
+  );
+  const preRename = Array.from(rolledUp, ([k, v]) => ({
+    name: k,
+    minutesLost: v,
+  }));
+  // processing stuff to be compatible with my code
+  const renamed = preRename.map((d) => ({
+    name: renameStation(
+      stripStation(d.name.toLowerCase().trim()).trim(),
+    ).trim(),
+    minutesLost: d.minutesLost,
+  }));
+
+  // can't use d3 rollup here - so again AI carried the rollup
+  const renamed2 = Array.from(
+    renamed.reduce((acc, { name, minutesLost }) => {
+      if (!acc.has(name)) {
+        acc.set(name, { name, minutesLost: 0 });
+      }
+      acc.get(name).minutesLost += minutesLost;
+      return acc;
+    }, new Map())
+    .values()
+  );
+    return renamed2;
+  }
+
+/**
+ * most code here was generated with some tweaking
+ * @param {SubwayVisualizer} map
+ */
+function makeSelect(map) {
+  const reloadMap = async () => {
+    const highlightInfo = getHighlightInfo(
+      await getDelayData(selectedYear, selectedMonths, selectedCodes),
+    );
+    map.highlightStations(highlightInfo);
+  };
+
+  const selectId = "#m4v-select";
+  const yearOptions = Object.keys(validYears).toSorted((a, b) =>
+    a.localeCompare(b),
+  );
+  const select = d3
+    .select(selectId)
+    .append("select")
+    .attr("class", "form-select w-50");
+
+  select
+    .selectAll("option")
+    .data(yearOptions)
+    .enter()
+    .append("option")
+    .text((d) => d)
+    .attr("value", (d) => d)
+    .property("selected", d => d === selectedYear);
+
+  select.on("change", function (event) {
+    const selectedValue = d3.select(this).property("value");
+    selectedYear = selectedValue;
+    reloadMap().then(()=>{});
+  });
+}
+
+makeVisualization().then((map) => {
+  makeSelect(map);
+});
