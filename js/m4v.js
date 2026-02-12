@@ -125,8 +125,16 @@ class SubwayVisualizer {
 
     this.svg = this.container
       .append("svg")
-      .attr("width", this.width)
-      .attr("height", this.height)
+      .attr("viewBox", `0 0 ${this.width} ${this.height}`)
+      .style("width", "100%")
+      .style("height", "100%")
+      .style("max-width", "100vw")
+      .style("max-height", "75vh")
+      .style("height", "auto")
+      .style("display", "block")
+      .style("margin", "auto")
+      // .attr("width", this.width)
+      // .attr("height", this.height)
       .style("background", this.backgroundColor);
 
     this.layers = {
@@ -423,8 +431,8 @@ async function makeVisualization() {
 
     // Original dimensions: 800x500, line thickness 6; mess around to see what works best
     const map = new SubwayVisualizer("#vis4", {
-        width: 1200,
-        height: 750,
+        width: 800,
+        height: 600,
         padding: 50,
         lineThickness: 8,
         dotRadius: 5,
