@@ -8,5 +8,4 @@ Please view the corresponding GitHub page in:
 
 - https://madelahn.github.io/csc316-project/
 - When running locally, you must run this using an http server.
-- If you have python installed, in this directory: `py -m http.server` (Linux/macOS: `python3 -m http.server`) or some parts of the sites will break. Please don't load the HTML files locally.
-  
+- If you have Python installed, in this directory: `py -m http.server` (Linux/macOS: `python3 -m http.server`) or some parts of the sites will break.
