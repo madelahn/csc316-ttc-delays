@@ -6,13 +6,13 @@
     <title>The Toronto Transit Reliability Project</title>
 
     <link rel="stylesheet" href="css/style.css" />
-    <link rel="icon" href="/assets/img/favicon.ico" type="image/x-icon" />
+    <link rel="icon" href="assets/img/favicon.ico" type="image/x-icon" />
   </head>
   <body>
     <main>
       <!-- SPLASH -->
       <section id="intro" class="vis-section">
-        <img src="../assets/img/ttc.jpg" />
+        <img src="assets/img/ttc.jpg" />
         <h1>The Toronto Transit Reliability Project</h1>
         <svg
           width="1400"
@@ -41,8 +41,7 @@
             Many commuters in the Greater Toronto Area rely on the Toronto
             Transit Commission (TTC) for their daily transportation needs.
             <br />But, as any regular TTC rider will tell you, the system is
-            often plagued by delays and service interruptions. Oh, and the slow
-            zones (even though we don't have the data for slow zones).
+            often plagued by delays and service interruptions.
           </p>
         </div>
       </section>
@@ -58,38 +57,54 @@
         <div id="vis1" class="vis" style="margin-top: -4rem"></div>
         <div class="section-text">
           <p>
-            Feburary, overall, tends to be the month that is the most prone to
-            delays. Here, we see that when delays happen, they tend to last
-            longer. However, all other months, including the summer, don't trail
-            too far behind, so these months are not exempt from delays. So well,
-            prepare for significant disruptions, all year around, in all sorts
-            of weather conditions.
+            Feburary overall tends to be the month that is the most prone to
+            delays. When delays happen, they tend to last longer. However, all other months, 
+            including the summer, don't trail too far behind, so these months 
+            are not exempt from delays. So, prepare for significant disruptions, 
+            all year around, in all sorts
+            of weather conditions!
           </p>
         </div>
       </section>
 
       <section id="vis2-section" class="vis-section">
         <div class="section-text">
+          <h2>When Do Delays Happen?</h2>
+          <p>
+            As expected, rush hours are the most delay-prone times of the day. 
+            The TTC is most unreliable during the afternoon rush hour, with delays peaking 
+            between 4 to 6 PM. However, even during the morning rush hour, there is a significant 
+            risk of delays.
+          </p>
+        </div>
+        <div class="vis2-svg-wrapper">
+          <div id="vis2" class="vis"></div>
+        </div>
+        <div class="section-text">
+          <p>
+            Time of day or season are not the only factors that affect delays.
+            Different parts of the TTC are more prone to delays than others, and delays can propagate across stations.
+          </p>
+      </section>
+
+      <section id="vis3-section" class="vis-section">
+        <div class="section-text">
           <h2>Which Lines are the Worst?</h2>
           <p>
-            The busiest line, Line 1 (colored yellow), sees the most delays,
-            especially in the yonge (east) section. If you're commuting from the
-            east side of North York, which also applies if you're feeding in
-            from line 4, give yourself plenty of time.
+            The busiest line, Line 1 (coloured yellow), sees the most delays,
+            especially on the Yonge side.
             <br />
             Line 2 seems to suffer a bit less from delays, but the risk isn't
             zero.
             <br />
-            Line 4 does have the best service reliability, but that line is
-            incredibly short. Which we should probably expect.
-            <br />
-            Line 5 just opened. We'll see how it performs.
+            Line 4 does have the best service reliability, but the line is
+            incredibly short. Line 5 just opened and does not have any data yet.
           </p>
         </div>
         <div id="vis2" class="vis"></div>
       </section>
 
-      <section id="vis3-section" class="vis-section">
+      <section id="vis4-section" class="vis-section">
         <div class="section-text">
           <h2>Are There Delay Clusters?</h2>
           <p>
@@ -98,27 +113,27 @@
             Delays could propagate into other stations. When we analyze delay
             patterns across station pairs, we can see which stations tend to
             experience delays almost simultaneously. Certain stations show very
-            strong correlations[VERIFY CLAIM], suggesting domino effects.
+            strong correlations, suggesting domino effects.
           </p>
         </div>
-        <div id="vis3" class="vis"></div>
+        <div id="vis4" class="vis"></div>
       </section>
 
-      <section id="vis4-section" class="vis-section">
+      <section id="vis5-section" class="vis-section">
         <div class="section-text">
           <h2>Fundamental Issues</h2>
           <p>
             You can see some unreliable stretches below. What should bring the
-            most attention is the yonge-side of line 1. We'll see the reasons
-            why they occur [TODO], and why they concentrate in the same region.
+            most attention is the Yonge-side of Line 1 and how delays concentrate 
+            in the same region.
           </p>
-          <p>
+          <!-- <p>
             TOTAL MINUTES OF DELAYS per station in the specified timeframe |
             TODOs: line selection, filter by CAUSE OF DELAY, filter by MONTH,
-            color scale (currently from 0 to hardcoded ~2500). Line 5 displays
-            no delays because it just opened.
-          </p>
-          <div id="m4v-select"></div>
+            color scale (currently from 0 to hardcoded ~2500). 
+            Note that Line 5 displays no delays since it just opened.
+          </p> -->
+          <div id="vis5-select"></div>
         </div>
         <!-- <div> Total minutes of delays in 2022/2023/[✅ 2024]/2025. 
                 <br>
@@ -130,31 +145,28 @@
                 <br>
                 Note: blanks for line 5 since it just opened. TODO: add hovering functionality for circles. No plans to add Line 6 since it's slower than a bus. </div>
              -->
-        <div class="vis4-svg-wrapper">
-          <div id="vis4" class="vis"></div>
-        </div>
+        <div id="vis5" class="vis"></div>
       </section>
 
-      <section id="vis5-section" class="vis-section">
+      <section class="vis-section">
         <div class="section-text">
           <h2>What's the Solution?</h2>
           <p>
-            The data reveals the patterns, but what can you actually do about
-            it? Lots of improvement needs to be done, either in infrastructure
-            or mitigatng disordely customers. But, riders need to be able to
+            The data reveals the patterns, showing how lots of improvement needs to be 
+            done to the TTC's infrastructure and policies before delays can become any better.
+            In the meantime, though, riders need to be able to
             plan out their day so that delays don't mess up their day too much.
           </p>
           <p>
             Afternoon rush hour sees the highest frequency of delays.
             <br />
-            Weekdays and weekends, even though their is a slight difference, do
+            Weekdays and weekends, even though there is a slight difference, do
             not vary too much.
             <br />
             Most delays last between 6 to 11 minutes, although there is the
             chance some delays last longer.
           </p>
         </div>
-        <div id="vis5" class="vis"></div>
       </section>
     </main>
 
@@ -177,7 +189,7 @@
           </g>
         </svg>
       </button>
-      <span id="section-indicator">1 of 7</span>
+      <span id="section-indicator">1 of X</span>
       <button id="next-btn" class="nav-btn">
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -213,7 +225,7 @@
     <script src="js/nav.js"></script>
 
     <script src="js/vis1.js"></script>
-    <script src="js/m4v.js"></script>
-    <script src="js/vis4.js"></script>
+    <script src="js/vis2.js"></script>
+    <script src="js/vis5.js"></script>
   </body>
 </html>

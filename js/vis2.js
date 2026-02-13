@@ -10,7 +10,7 @@ if (typeof window.d3 === 'undefined') {
   console.log('D3 is loaded:', window.d3.version);
 }
 
-const d3_vis4 = window.d3;
+const d3_vis2 = window.d3;
 
 // Configuration
 const clockConfig = {
@@ -34,7 +34,7 @@ const clockConfig = {
 class TimeDelayVisualizer {
   constructor(containerId, config) {
     console.log('TimeDelayVisualizer constructor called with:', containerId);
-    this.container = d3_vis4.select(containerId);
+    this.container = d3_vis2.select(containerId);
     console.log('Container selected:', this.container.node());
 
     if (this.container.empty()) {
@@ -99,9 +99,9 @@ class TimeDelayVisualizer {
     const maxCount = this.maxCount || 1500;
 
     // Create a smooth gradient from cool to hot colors
-    const colorScale = d3_vis4.scaleSequential()
+    const colorScale = d3_vis2.scaleSequential()
       .domain([0, maxCount])
-      .interpolator(d3_vis4.interpolateYlOrRd);
+      .interpolator(d3_vis2.interpolateYlOrRd);
 
     return colorScale(count);
   }
@@ -153,7 +153,7 @@ class TimeDelayVisualizer {
     console.log(`${label} hour segments:`, hourSegments);
 
     // Draw arc segments
-    const arc = d3_vis4.arc()
+    const arc = d3_vis2.arc()
       .innerRadius(innerRadius)
       .outerRadius(radius);
 
@@ -177,14 +177,14 @@ class TimeDelayVisualizer {
     console.log(`${label} segments created:`, segments.size(), 'elements');
     segments.each(function (d, i) {
       if (i < 3) {
-        console.log(`Segment ${i}:`, this, 'd attribute:', d3_vis4.select(this).attr('d'));
+        console.log(`Segment ${i}:`, this, 'd attribute:', d3_vis2.select(this).attr('d'));
       }
     });
 
     // Add hover effects
     segments
       .on('mouseover', function (event, d) {
-        d3_vis4.select(this)
+        d3_vis2.select(this)
           .transition()
           .duration(200)
           .style('opacity', 1)
@@ -211,7 +211,7 @@ class TimeDelayVisualizer {
           .text(`${d.count} delays`);
       })
       .on('mouseout', function (event, d) {
-        d3_vis4.select(this)
+        d3_vis2.select(this)
           .transition()
           .duration(200)
           .style('opacity', 0.8)
@@ -279,11 +279,11 @@ class TimeDelayVisualizer {
 
     // Add color stops for the gradient
     const stops = [
-      { offset: '0%', color: d3_vis4.interpolateYlOrRd(0) },
-      { offset: '25%', color: d3_vis4.interpolateYlOrRd(0.25) },
-      { offset: '50%', color: d3_vis4.interpolateYlOrRd(0.5) },
-      { offset: '75%', color: d3_vis4.interpolateYlOrRd(0.75) },
-      { offset: '100%', color: d3_vis4.interpolateYlOrRd(1) }
+      { offset: '0%', color: d3_vis2.interpolateYlOrRd(0) },
+      { offset: '25%', color: d3_vis2.interpolateYlOrRd(0.25) },
+      { offset: '50%', color: d3_vis2.interpolateYlOrRd(0.5) },
+      { offset: '75%', color: d3_vis2.interpolateYlOrRd(0.75) },
+      { offset: '100%', color: d3_vis2.interpolateYlOrRd(1) }
     ];
 
     stops.forEach(stop => {
@@ -368,22 +368,22 @@ async function initTimeDelayVis() {
   console.log('Initializing TimeDelayVis...');
   try {
     console.log('Loading CSV data...');
-    const data = await d3_vis4.csv('data/ttc-subway-delay-2025.csv');
+    const data = await d3_vis2.csv('data/ttc-subway-delay-2025.csv');
     console.log('Data loaded:', data.length, 'records');
 
-    const visualizer = new TimeDelayVisualizer('#vis4', clockConfig);
+    const visualizer = new TimeDelayVisualizer('#vis2', clockConfig);
 
-    // Watch for when vis4 section becomes active
-    const vis4Section = document.querySelector('#vis4-section');
+    // Watch for when vis2 section becomes active
+    const vis2Section = document.querySelector('#vis2-section');
 
-    if (vis4Section) {
+    if (vis2Section) {
       let wasActive = false;
 
       const observer = new MutationObserver(() => {
-        const isActive = vis4Section.classList.contains('active');
+        const isActive = vis2Section.classList.contains('active');
 
         if (isActive && !wasActive) {
-          console.log('vis4-section is now active, rendering...');
+          console.log('vis2-section is now active, rendering...');
           // Clear previous visualization content, not the entire container
           visualizer.amGroup.selectAll('*').remove();
           visualizer.pmGroup.selectAll('*').remove();
@@ -398,20 +398,20 @@ async function initTimeDelayVis() {
         wasActive = isActive;
       });
 
-      observer.observe(vis4Section, {
+      observer.observe(vis2Section, {
         attributes: true,
         attributeFilter: ['class']
       });
 
       // Also render immediately if already active
-      if (vis4Section.classList.contains('active')) {
+      if (vis2Section.classList.contains('active')) {
         console.log('Section already active, rendering immediately');
         setTimeout(() => {
           visualizer.render(data);
         }, 100);
       }
     } else {
-      console.error('vis4-section not found');
+      console.error('vis2-section not found');
     }
 
   } catch (error) {

@@ -499,7 +499,7 @@ async function makeVisualization() {
   /**
    * @type {ExportFormat}
    */
-  const subwayData = await d3.json("assets/m4v/line_export.json");
+  const subwayData = await d3.json("assets/vis5/line_export.json");
 
   const stationNamesList = (() => {
     /**
@@ -520,7 +520,7 @@ async function makeVisualization() {
   const allStationNames = new Set();
 
   // Original dimensions: 800x500, line thickness 6; mess around to see what works best
-  const map = new SubwayVisualizer("#vis4", {
+  const map = new SubwayVisualizer("#vis5", {
     width: 800,
     height: 600,
     padding: 50,
@@ -534,7 +534,7 @@ async function makeVisualization() {
   // /**
   //  * @type {{name: string, minutesLost: number}[]}
   //  */
-  // const minutesLostData = await d3.json("assets/m4v/delay_minutes_2024.json");
+  // const minutesLostData = await d3.json("assets/vis5/delay_minutes_2024.json");
 
   const minutesLostData = await getDelayData(
     selectedYear,
@@ -677,7 +677,7 @@ async function getDelayData(year, months_, delay_codes) {
   /*
     Relative URL to the corresponding CSV file.
   */
-  const filePath = `data/m4v_delays/${fileName}`;
+  const filePath = `data/vis5_delays/${fileName}`;
 
   const safeParseInt = (s) => {
     try {
@@ -774,7 +774,7 @@ function makeSelect(map) {
     map.highlightStations(highlightInfo);
   };
 
-  const selectId = "#m4v-select";
+  const selectId = "#vis5-select";
   const yearOptions = Object.keys(validYears).toSorted((a, b) =>
     a.localeCompare(b),
   );
