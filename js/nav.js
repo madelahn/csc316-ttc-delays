@@ -74,8 +74,14 @@
     });
 
     // Init - show first section
-    sections[0].style.display = 'block';
-    sections[0].classList.add('active');
+    sections.forEach((section, index) => {
+        if (index === 0) {
+            section.style.display = 'block';
+            section.classList.add('active');
+        } else {
+            section.style.display = 'none';
+        }
+    });
     indicator.textContent = `1 of ${sections.length}`;
     prevBtn.disabled = true;
 
