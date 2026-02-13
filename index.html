@@ -26,7 +26,7 @@
                 <h2>Introduction</h2>
                 <p>
                     Many commuters in the Greater Toronto Area rely on the Toronto Transit Commission (TTC) for their daily transportation needs.
-                    <br />But, as any regular TTC rider will tell you, the system is often plagued by delays and service interruptions.
+                    <br />But, as any regular TTC rider will tell you, the system is often plagued by delays and service interruptions. Oh, and the slow zones (even though we don't have the data for slow zones).
                 </p>
             </div>
         </section>
@@ -34,14 +34,19 @@
         <section id="vis1-section" class="vis-section">
             <div class="section-text">
                 <p>
-                    You may have noticed that some months feel worse than others. That winter commute in February? Your frustration isn't just in your head.
+                    You may have noticed that some months feel worse than others.
+                    That winter commute in February? One of the worst months, ever.
+                    This year, we had multiple very disruptive snowstorms, and 
+                    I'll admit it, the weather has never been this bad. And so are the delays.
                 </p>
             <div id="vis1" class="vis" style="margin-top: -4rem;"></div>
             <div class="section-text">
                 <p>
-                    February is clearly the worst month of the year, with an average delay of 9.56 minutes. 
-                    The winter months consistently show higher delay times, but even the "good" months still see significant disruptions!
-                    The system struggles year-round, with delays happening in every season, regardless of weather conditions.
+                    Feburary, overall, tends to be the month that is the most prone to delays.
+                    Here, we see that when delays happen, they tend to last longer. However,
+                    all other months, including the summer, don't trail too far behind, so these months
+                    are not exempt from delays. So well, prepare for significant disruptions, all year around,
+                    in all sorts of weather conditions.
                 </p>
             </div>
         </section>
@@ -50,11 +55,17 @@
             <div class="section-text">
                 <h2>Which Lines are the Worst?</h2>
                 <p>
-                    Not all subway lines are created equal.
-                    When we compare lines across multiple metrics—reliability, speed, service, severity, and consistency—clear differences emerge.
-                    Line 4 (Sheppard) shows the highest percentage of severe delays at 10.3%, with an average delay of 9 minutes.
-                    Line 1 (Yonge-University) sees the most delays overall but maintains relatively fast speeds.
-                    Line 2 (Bloor-Danforth) falls somewhere in between, with moderate performance across all categories.
+                    The busiest line, Line 1 (colored yellow), 
+                    sees the most delays, especially in the yonge (east) section.
+                    If you're commuting from the east side of North York,
+                    which also applies if you're feeding in from line 4, give yourself
+                    plenty of time.
+                    <br>
+                    Line 2 seems to suffer a bit less from delays, but the risk isn't zero.
+                    <br>
+                    Line 4 does have the best service reliability, but that line is incredibly short. Which we should probably expect.
+                    <br>
+                    Line 5 just opened. We'll see how it performs.
                 </p>
             </div>
             <div id="vis2" class="vis"></div>
@@ -64,10 +75,11 @@
             <div class="section-text">
                 <h2>Are There Delay Clusters?</h2>
                 <p>
-                    Delays don't happen in isolation. 
-                    When we analyze delay patterns across station pairs, we can see which stations tend to experience correlated delays:
-                    A delay at one station follows another delay within 30 minutes on the same line.
-                    Certain station sequences show strong correlations, suggesting that problems in one area trigger downstream effects.
+                    Delays may not always be isolated.
+                    <br>
+                    Delays could propagate into other stations. When we analyze delay patterns across station pairs,
+                    we can see which stations tend to experience delays almost simultaneously.
+                    Certain stations show very strong correlations[VERIFY CLAIM], suggesting domino effects.
                 </p>
             </div>
             <div id="vis3" class="vis"></div>
@@ -77,12 +89,8 @@
             <div class="section-text">
                 <h2>Fundamental Issues</h2>
                 <p>
-                    The same stretches fail predictably: Yonge-side Line 1. Union Station. The downtown U section.
-                    <br />The infrastructure has structural weak points that can't handle the load.
-                </p>
-                <p>
-                    The pattern is clear:
-                    Delays concentrate in the same locations regardless of time of day or season. This isn't bad luck—it's bad infrastructure.
+                    You can see some unreliable stretches below. What should bring the most attention is the yonge-side of line 1.
+                    We'll see the reasons why they occur [TODO], and why they concentrate in the same region.
                 </p>
                 <p>
                     TOTAL MINUTES OF DELAYS per station in the specified timeframe | TODOs: line selection, filter by CAUSE OF DELAY, filter by MONTH, color scale (currently from 0 to hardcoded ~2500). Line 5 displays no delays because it just opened.
@@ -109,12 +117,17 @@
                 <h2>What's the Solution?</h2>
                 <p>
                     The data reveals the patterns, but what can you actually do about it?
-                    While we wait for systemic infrastructure improvements, commuters can make smarter decisions about their routes and timing.
+
+                    Lots of improvement needs to be done, either in infrastructure or mitigatng disordely customers.
+                    But, riders need to be able to plan out their day so that delays don't mess up their day too much.
                 </p>
                 <p>
-                    The afternoon period from 3-5pm sees the highest frequency of major delays.
-                    Weekdays versus weekends? They don't matter as much as you'd think.
-                    Most delays fall in the 6-11 minute range.
+                    Afternoon rush hour sees the highest frequency of delays.
+                    <br>
+                    Weekdays and weekends, even though their is a slight difference, do not vary too much.
+                    <br>
+                    Most delays last between 6 to 11 minutes, although there is the chance some delays last longer.
+
                 </p>
             </div>
             <div id="vis5" class="vis"></div>
