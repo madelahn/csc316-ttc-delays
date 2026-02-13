@@ -1,102 +1,126 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>The Toronto Transit Reliability Project</title>
 
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="icon" href="/assets/img/favicon.ico" type="image/x-icon">
-</head>
-<body>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" href="/assets/img/favicon.ico" type="image/x-icon" />
+  </head>
+  <body>
     <main>
-        <!-- SPLASH -->
-        <section id="intro" class="vis-section">
-            <img src="../assets/img/ttc.jpg">
-            <h1>The Toronto Transit Reliability Project</h1>
-            <svg width="1400" height="32" id="accent-bar" style="position: absolute; left: 0;">
-                <rect x="0" y="0" width="1350" height="16" fill="var(--accent1)"></rect>
-                <circle cx="1350" cy="8" r="8" fill="var(--accent1)"></circle>
-            </svg>
-            <h3 style="margin-top: 3rem;">A commuter's perspective on the TTC's performance</h3>
-        </section>
+      <!-- SPLASH -->
+      <section id="intro" class="vis-section">
+        <img src="../assets/img/ttc.jpg" />
+        <h1>The Toronto Transit Reliability Project</h1>
+        <svg
+          width="1400"
+          height="32"
+          id="accent-bar"
+          style="position: absolute; left: 0"
+        >
+          <rect
+            x="0"
+            y="0"
+            width="1350"
+            height="16"
+            fill="var(--accent1)"
+          ></rect>
+          <circle cx="1350" cy="8" r="8" fill="var(--accent1)"></circle>
+        </svg>
+        <h3 style="margin-top: 3rem">
+          A commuter's perspective on the TTC's performance
+        </h3>
+      </section>
 
-        <section class="vis-section">
-            <div class="section-text">
-                <h2>Introduction</h2>
-                <p>
-                    Many commuters in the Greater Toronto Area rely on the Toronto Transit Commission (TTC) for their daily transportation needs.
-                    <br />But, as any regular TTC rider will tell you, the system is often plagued by delays and service interruptions. Oh, and the slow zones (even though we don't have the data for slow zones).
-                </p>
-            </div>
-        </section>
+      <section class="vis-section">
+        <div class="section-text">
+          <h2>Introduction</h2>
+          <p>
+            Many commuters in the Greater Toronto Area rely on the Toronto
+            Transit Commission (TTC) for their daily transportation needs.
+            <br />But, as any regular TTC rider will tell you, the system is
+            often plagued by delays and service interruptions. Oh, and the slow
+            zones (even though we don't have the data for slow zones).
+          </p>
+        </div>
+      </section>
 
-        <section id="vis1-section" class="vis-section">
-            <div class="section-text">
-                <p>
-                    You may have noticed that some months feel worse than others.
-                    This Feburary has been especially bad when it comes to delays, which can be very disruptive.
-                </p>
-            </div>
-            <div id="vis1" class="vis" style="margin-top: -4rem;"></div>
-            <div class="section-text">
-                <p>
-                    Feburary, overall, tends to be the month that is the most prone to delays.
-                    Here, we see that when delays happen, they tend to last longer. However,
-                    all other months, including the summer, don't trail too far behind, so these months
-                    are not exempt from delays. So well, prepare for significant disruptions, all year around,
-                    in all sorts of weather conditions.
-                </p>
-            </div>
-        </section>
+      <section id="vis1-section" class="vis-section">
+        <div class="section-text">
+          <p>
+            You may have noticed that some months feel worse than others. This
+            Feburary has been especially bad when it comes to delays, which can
+            be very disruptive.
+          </p>
+        </div>
+        <div id="vis1" class="vis" style="margin-top: -4rem"></div>
+        <div class="section-text">
+          <p>
+            Feburary, overall, tends to be the month that is the most prone to
+            delays. Here, we see that when delays happen, they tend to last
+            longer. However, all other months, including the summer, don't trail
+            too far behind, so these months are not exempt from delays. So well,
+            prepare for significant disruptions, all year around, in all sorts
+            of weather conditions.
+          </p>
+        </div>
+      </section>
 
-        <section id="vis2-section" class="vis-section">
-            <div class="section-text">
-                <h2>Which Lines are the Worst?</h2>
-                <p>
-                    The busiest line, Line 1 (colored yellow), 
-                    sees the most delays, especially in the yonge (east) section.
-                    If you're commuting from the east side of North York,
-                    which also applies if you're feeding in from line 4, give yourself
-                    plenty of time.
-                    <br>
-                    Line 2 seems to suffer a bit less from delays, but the risk isn't zero.
-                    <br>
-                    Line 4 does have the best service reliability, but that line is incredibly short. Which we should probably expect.
-                    <br>
-                    Line 5 just opened. We'll see how it performs.
-                </p>
-            </div>
-            <div id="vis2" class="vis"></div>
-        </section>
+      <section id="vis2-section" class="vis-section">
+        <div class="section-text">
+          <h2>Which Lines are the Worst?</h2>
+          <p>
+            The busiest line, Line 1 (colored yellow), sees the most delays,
+            especially in the yonge (east) section. If you're commuting from the
+            east side of North York, which also applies if you're feeding in
+            from line 4, give yourself plenty of time.
+            <br />
+            Line 2 seems to suffer a bit less from delays, but the risk isn't
+            zero.
+            <br />
+            Line 4 does have the best service reliability, but that line is
+            incredibly short. Which we should probably expect.
+            <br />
+            Line 5 just opened. We'll see how it performs.
+          </p>
+        </div>
+        <div id="vis2" class="vis"></div>
+      </section>
 
-        <section id="vis3-section" class="vis-section">
-            <div class="section-text">
-                <h2>Are There Delay Clusters?</h2>
-                <p>
-                    Delays may not always be isolated.
-                    <br>
-                    Delays could propagate into other stations. When we analyze delay patterns across station pairs,
-                    we can see which stations tend to experience delays almost simultaneously.
-                    Certain stations show very strong correlations[VERIFY CLAIM], suggesting domino effects.
-                </p>
-            </div>
-            <div id="vis3" class="vis"></div>
-        </section>
+      <section id="vis3-section" class="vis-section">
+        <div class="section-text">
+          <h2>Are There Delay Clusters?</h2>
+          <p>
+            Delays may not always be isolated.
+            <br />
+            Delays could propagate into other stations. When we analyze delay
+            patterns across station pairs, we can see which stations tend to
+            experience delays almost simultaneously. Certain stations show very
+            strong correlations[VERIFY CLAIM], suggesting domino effects.
+          </p>
+        </div>
+        <div id="vis3" class="vis"></div>
+      </section>
 
-        <section id="vis4-section" class="vis-section">
-            <div class="section-text">
-                <h2>Fundamental Issues</h2>
-                <p>
-                    You can see some unreliable stretches below. What should bring the most attention is the yonge-side of line 1.
-                    We'll see the reasons why they occur [TODO], and why they concentrate in the same region.
-                </p>
-                <p>
-                    TOTAL MINUTES OF DELAYS per station in the specified timeframe | TODOs: line selection, filter by CAUSE OF DELAY, filter by MONTH, color scale (currently from 0 to hardcoded ~2500). Line 5 displays no delays because it just opened.
-                </p>
-                <div id="m4v-select"></div>
-            </div>
-            <!-- <div> Total minutes of delays in 2022/2023/[✅ 2024]/2025. 
+      <section id="vis4-section" class="vis-section">
+        <div class="section-text">
+          <h2>Fundamental Issues</h2>
+          <p>
+            You can see some unreliable stretches below. What should bring the
+            most attention is the yonge-side of line 1. We'll see the reasons
+            why they occur [TODO], and why they concentrate in the same region.
+          </p>
+          <p>
+            TOTAL MINUTES OF DELAYS per station in the specified timeframe |
+            TODOs: line selection, filter by CAUSE OF DELAY, filter by MONTH,
+            color scale (currently from 0 to hardcoded ~2500). Line 5 displays
+            no delays because it just opened.
+          </p>
+          <div id="m4v-select"></div>
+        </div>
+        <!-- <div> Total minutes of delays in 2022/2023/[✅ 2024]/2025. 
                 <br>
                 [ FILTER BY ]: cause, month. 
                 <br>
@@ -106,57 +130,90 @@
                 <br>
                 Note: blanks for line 5 since it just opened. TODO: add hovering functionality for circles. No plans to add Line 6 since it's slower than a bus. </div>
              -->
-            <div class="vis4-svg-wrapper">
-                <div id="vis4" class="vis"></div>
-            </div> 
-        </section>
+        <div class="vis4-svg-wrapper">
+          <div id="vis4" class="vis"></div>
+        </div>
+      </section>
 
-        <section id="vis5-section" class="vis-section">
-            <div class="section-text">
-                <h2>What's the Solution?</h2>
-                <p>
-                    The data reveals the patterns, but what can you actually do about it?
-
-                    Lots of improvement needs to be done, either in infrastructure or mitigatng disordely customers.
-                    But, riders need to be able to plan out their day so that delays don't mess up their day too much.
-                </p>
-                <p>
-                    Afternoon rush hour sees the highest frequency of delays.
-                    <br>
-                    Weekdays and weekends, even though their is a slight difference, do not vary too much.
-                    <br>
-                    Most delays last between 6 to 11 minutes, although there is the chance some delays last longer.
-
-                </p>
-            </div>
-            <div id="vis5" class="vis"></div>
-        </section>
+      <section id="vis5-section" class="vis-section">
+        <div class="section-text">
+          <h2>What's the Solution?</h2>
+          <p>
+            The data reveals the patterns, but what can you actually do about
+            it? Lots of improvement needs to be done, either in infrastructure
+            or mitigatng disordely customers. But, riders need to be able to
+            plan out their day so that delays don't mess up their day too much.
+          </p>
+          <p>
+            Afternoon rush hour sees the highest frequency of delays.
+            <br />
+            Weekdays and weekends, even though their is a slight difference, do
+            not vary too much.
+            <br />
+            Most delays last between 6 to 11 minutes, although there is the
+            chance some delays last longer.
+          </p>
+        </div>
+        <div id="vis5" class="vis"></div>
+      </section>
     </main>
 
     <nav class="navigation-controls">
-        <button id="prev-btn" class="nav-btn">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" fill-rule="evenodd"><path d="M24 0v24H0V0zM12.593 23.258l-.011.002l-.071.035l-.02.004l-.014-.004l-.071-.035q-.016-.005-.024.005l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427q-.004-.016-.017-.018m.265-.113l-.013.002l-.185.093l-.01.01l-.003.011l.018.43l.005.012l.008.007l.201.093q.019.005.029-.008l.004-.014l-.034-.614q-.005-.019-.02-.022m-.715.002a.02.02 0 0 0-.027.006l-.006.014l-.034.614q.001.018.017.024l.015-.002l.201-.093l.01-.008l.004-.011l.017-.43l-.003-.012l-.01-.01z"/><path fill="currentColor" d="M7.94 13.06a1.5 1.5 0 0 1 0-2.12l5.656-5.658a1.5 1.5 0 1 1 2.121 2.122L11.122 12l4.596 4.596a1.5 1.5 0 1 1-2.12 2.122l-5.66-5.658Z"/></g></svg>
-        </button>
-        <span id="section-indicator">1 of 7</span>
-        <button id="next-btn" class="nav-btn">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" fill-rule="evenodd"><path d="M24 0v24H0V0zM12.593 23.258l-.011.002l-.071.035l-.02.004l-.014-.004l-.071-.035q-.016-.005-.024.005l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427q-.004-.016-.017-.018m.265-.113l-.013.002l-.185.093l-.01.01l-.003.011l.018.43l.005.012l.008.007l.201.093q.019.005.029-.008l.004-.014l-.034-.614q-.005-.019-.02-.022m-.715.002a.02.02 0 0 0-.027.006l-.006.014l-.034.614q.001.018.017.024l.015-.002l.201-.093l.01-.008l.004-.011l.017-.43l-.003-.012l-.01-.01z"/><path fill="currentColor" d="M16.06 10.94a1.5 1.5 0 0 1 0 2.12l-5.656 5.658a1.5 1.5 0 1 1-2.121-2.122L12.879 12L8.283 7.404a1.5 1.5 0 0 1 2.12-2.122l5.658 5.657Z"/></g></svg>
-        </button>
-        
+      <button id="prev-btn" class="nav-btn">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+        >
+          <g fill="none" fill-rule="evenodd">
+            <path
+              d="M24 0v24H0V0zM12.593 23.258l-.011.002l-.071.035l-.02.004l-.014-.004l-.071-.035q-.016-.005-.024.005l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427q-.004-.016-.017-.018m.265-.113l-.013.002l-.185.093l-.01.01l-.003.011l.018.43l.005.012l.008.007l.201.093q.019.005.029-.008l.004-.014l-.034-.614q-.005-.019-.02-.022m-.715.002a.02.02 0 0 0-.027.006l-.006.014l-.034.614q.001.018.017.024l.015-.002l.201-.093l.01-.008l.004-.011l.017-.43l-.003-.012l-.01-.01z"
+            />
+            <path
+              fill="currentColor"
+              d="M7.94 13.06a1.5 1.5 0 0 1 0-2.12l5.656-5.658a1.5 1.5 0 1 1 2.121 2.122L11.122 12l4.596 4.596a1.5 1.5 0 1 1-2.12 2.122l-5.66-5.658Z"
+            />
+          </g>
+        </svg>
+      </button>
+      <span id="section-indicator">1 of 7</span>
+      <button id="next-btn" class="nav-btn">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+        >
+          <g fill="none" fill-rule="evenodd">
+            <path
+              d="M24 0v24H0V0zM12.593 23.258l-.011.002l-.071.035l-.02.004l-.014-.004l-.071-.035q-.016-.005-.024.005l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427q-.004-.016-.017-.018m.265-.113l-.013.002l-.185.093l-.01.01l-.003.011l.018.43l.005.012l.008.007l.201.093q.019.005.029-.008l.004-.014l-.034-.614q-.005-.019-.02-.022m-.715.002a.02.02 0 0 0-.027.006l-.006.014l-.034.614q.001.018.017.024l.015-.002l.201-.093l.01-.008l.004-.011l.017-.43l-.003-.012l-.01-.01z"
+            />
+            <path
+              fill="currentColor"
+              d="M16.06 10.94a1.5 1.5 0 0 1 0 2.12l-5.656 5.658a1.5 1.5 0 1 1-2.121-2.122L12.879 12L8.283 7.404a1.5 1.5 0 0 1 2.12-2.122l5.658 5.657Z"
+            />
+          </g>
+        </svg>
+      </button>
     </nav>
 
-<!-- embedding JS libraries -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.1/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-/bQdsTh/da6pkI1MST/rWKFNjaCP5gBSY4sEBT38Q/9RBh9AH40zEOg7Hlq2THRZ"
-        crossorigin="anonymous"></script>
+    <!-- embedding JS libraries -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.1/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-/bQdsTh/da6pkI1MST/rWKFNjaCP5gBSY4sEBT38Q/9RBh9AH40zEOg7Hlq2THRZ"
+      crossorigin="anonymous"
+    ></script>
 
-<!-- d3 -->
-<script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- d3 -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
 
-<!-- Your implementation -->
-<script src="js/main.js"></script>
-<script src="js/nav.js"></script>
+    <!-- Your implementation -->
+    <script src="js/main.js"></script>
+    <script src="js/nav.js"></script>
 
-<script src="js/vis1.js"></script>
-<script src="js/m4v.js"></script>
-</body>
+    <script src="js/vis1.js"></script>
+    <script src="js/m4v.js"></script>
+    <script src="js/vis4.js"></script>
+  </body>
 </html>
