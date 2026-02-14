@@ -85,6 +85,7 @@
             Time of day or season are not the only factors that affect delays.
             Different parts of the TTC are more prone to delays than others, and delays can propagate across stations.
           </p>
+        </div>
       </section>
 
       <section id="vis3-section" class="vis-section">
@@ -101,7 +102,7 @@
             incredibly short. Line 5 just opened and does not have any data yet.
           </p>
         </div>
-        <div id="vis2" class="vis"></div>
+        <div id="vis3" class="vis"></div>
       </section>
 
       <section id="vis4-section" class="vis-section">
@@ -115,8 +116,21 @@
             experience delays almost simultaneously. Certain stations show very
             strong correlations, suggesting domino effects.
           </p>
+
+          <div class="control-group">
+            <label for="line-selector">Select Line: </label>
+            <select id="line-selector">
+              <option value="1">Line 1 (Yonge-University)</option>
+              <option value="2">Line 2 (Bloor-Danforth)</option>
+              <option value="4">Line 4 (Sheppard)</option>
+            </select>
+          </div>
         </div>
-        <div id="vis4" class="vis"></div>
+
+        <div id="vis4" class="vis">
+          <svg id="propagation-matrix"></svg>
+        </div>
+
       </section>
 
       <section id="vis5-section" class="vis-section">
@@ -226,6 +240,7 @@
 
     <script src="js/vis1.js"></script>
     <script src="js/vis2.js"></script>
+    <script src="js/vis4.js"></script>
     <script src="js/vis5.js"></script>
   </body>
 </html>
