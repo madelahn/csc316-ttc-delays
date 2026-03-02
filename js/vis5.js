@@ -558,11 +558,17 @@ async function makeVisualization() {
         Line 5 is unused because it has not opened yet.
     */
 
-  // Watch for when vis4 section becomes active via the navigation
-  const vis4Section = document.querySelector("#vis4-section");
+  // Watch for when vis5 section becomes active via the navigation
+  const vis4Section = document.querySelector("#vis5-section");
 
   if (vis4Section) {
-    let wasActive = false;
+    let wasActive = vis4Section.classList.contains("active");
+
+    // If already active when the observer is set up, render immediately
+    if (wasActive) {
+      map.render(subwayData);
+      map.highlightStations(highlightInfo);
+    }
 
     // Use MutationObserver to watch for class changes
     const observer = new MutationObserver(() => {

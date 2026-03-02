@@ -1,97 +1,190 @@
-    const sections = document.querySelectorAll('.vis-section');
-    let currentSection = 0;
-    let previousSection = 0;
+const sections = document.querySelectorAll('.vis-section');
+let currentSection = 0;
+let previousSection = 0;
 
-    const prevBtn = document.getElementById('prev-btn');
-    const nextBtn = document.getElementById('next-btn');
-    const indicator = document.getElementById('section-indicator');
+const prevBtn = document.getElementById('prev-btn');
+const nextBtn = document.getElementById('next-btn');
+const indexContainer = document.getElementById('section-index');
 
-    function updateNavigation(direction) {
-        const oldSection = sections[previousSection];
-        const newSection = sections[currentSection];
+const mainContainer = document.querySelector('main');
 
-        // Remove all transition classes
-        sections.forEach(section => {
-            section.classList.remove('active', 'slide-out-left', 'slide-out-right', 'slide-in-left', 'slide-in-right');
-        });
 
-        // Set up the slide direction
-        if (direction === 'next') {
-            // Old section slides out to the left
-            oldSection.classList.add('slide-out-left');
-            // New section slides in from the right
-            newSection.classList.add('slide-in-right');
-        } else {
-            // Old section slides out to the right
-            oldSection.classList.add('slide-out-right');
-            // New section slides in from the left
-            newSection.classList.add('slide-in-left');
-        }
+function getIndexFromHash() {
+	const hash = window.location.hash.replace('#', '');
 
-        // Make new section visible
-        newSection.style.display = 'block';
+	if (!hash) return 0;
 
-        // Trigger reflow
-        newSection.offsetHeight;
+	// If numeric hash (#3)
+	if (!isNaN(parseInt(hash))) {
+		const index = parseInt(hash) - 1;
+		return (index >= 0 && index < sections.length) ? index : 0;
+	}
 
-        // Start the animation
-        setTimeout(() => {
-            newSection.classList.remove('slide-in-left', 'slide-in-right');
-            newSection.classList.add('active');
-        }, 50);
+	// If ID-based hash (#vis3-section)
+	const target = document.getElementById(hash);
+	if (!target) return 0;
 
-        // Hide old section after animation
-        setTimeout(() => {
-            oldSection.style.display = 'none';
-        }, 600); // Match CSS transition duration
+	return Array.from(sections).indexOf(target);
+}
 
-        // Update indicator
-        indicator.textContent = `${currentSection + 1} of ${sections.length}`;
 
-        // Update button states
-        prevBtn.disabled = currentSection === 0;
-        nextBtn.disabled = currentSection === sections.length - 1;
+function buildSectionIndex() {
+	let first = true;
+	sections.forEach((section, i) => {
+		if (section.dataset.navHidden) return;
 
-        // Update previousSection
-        previousSection = currentSection;
+		if (!first) {
+			const sep = document.createElement('span');
+			sep.className = 'section-index-sep';
+			sep.textContent = '•';
+			sep.setAttribute('aria-hidden', 'true');
+			indexContainer.appendChild(sep);
+		}
+		first = false;
 
-        // Scroll to top
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+		const label = section.dataset.title || `Section ${i + 1}`;
+		const item = document.createElement('button');
+		item.classList.add('section-index-item');
+		item.dataset.sectionIndex = i;
+		item.textContent = label;
 
-    prevBtn.addEventListener('click', () => {
-        if (currentSection > 0) {
-            currentSection--;
-            updateNavigation('prev');
-        }
-    });
+		item.addEventListener('click', () => {
+			goToSection(i);
+		});
 
-    nextBtn.addEventListener('click', () => {
-        if (currentSection < sections.length - 1) {
-            currentSection++;
-            updateNavigation('next');
-        }
-    });
+		indexContainer.appendChild(item);
+	});
+}
 
-    // Init - show first section
-    sections.forEach((section, index) => {
-        if (index === 0) {
-            section.style.display = 'block';
-            section.classList.add('active');
-        } else {
-            section.style.display = 'none';
-        }
-    });
-    indicator.textContent = `1 of ${sections.length}`;
-    prevBtn.disabled = true;
 
-    // Accent bar animation
-    const accentBar = d3.select('#accent-bar');
-    const barWidth = 1400;
+function goToSection(newIndex, direction = null) {
+	if (newIndex < 0 || newIndex >= sections.length) return;
+	if (newIndex === currentSection) return;
 
-    accentBar.selectAll('*')
-        .attr('transform', `translate(-${barWidth}, 0)`)
-        .transition()
-        .duration(1200)
-        .ease(d3.easeQuadOut)
-        .attr('transform', 'translate(0, 0)');
+	previousSection = currentSection;
+	currentSection = newIndex;
+
+	if (!direction) {
+		direction = newIndex > previousSection ? 'next' : 'prev';
+	}
+
+	updateNavigation(direction);
+}
+
+
+function updateNavigation(direction) {
+	const oldSection = sections[previousSection];
+	const newSection = sections[currentSection];
+
+	window.location.hash = currentSection + 1;
+
+	// Snap to top
+	window.scrollTo(0, 0);
+
+	// Adjust container height
+	mainContainer.style.height = newSection.scrollHeight + 'px';
+
+	// Reset classes
+	sections.forEach(s =>
+		s.classList.remove(
+			'active',
+			'slide-out-left',
+			'slide-out-right',
+			'slide-in-left',
+			'slide-in-right'
+		)
+	);
+
+	// Apply slide classes
+	if (direction === 'next') {
+		oldSection.classList.add('slide-out-left');
+		newSection.classList.add('slide-in-right');
+	} else {
+		oldSection.classList.add('slide-out-right');
+		newSection.classList.add('slide-in-left');
+	}
+
+	newSection.style.display = 'block';
+
+	setTimeout(() => {
+		newSection.classList.remove('slide-in-left', 'slide-in-right');
+		newSection.classList.add('active');
+
+		triggerVisAnimation(currentSection);
+	}, 50);
+
+	setTimeout(() => {
+		if (oldSection !== newSection) oldSection.style.display = 'none';
+	}, 600);
+
+	prevBtn.disabled = currentSection === 0;
+	nextBtn.disabled = currentSection === sections.length - 1;
+
+	const indexItems = document.querySelectorAll('.section-index-item');
+	indexItems.forEach((item) => {
+		item.classList.toggle('active', parseInt(item.dataset.sectionIndex) === currentSection);
+	});
+}
+
+
+prevBtn.addEventListener('click', () => {
+	goToSection(currentSection - 1, 'prev');
+});
+
+nextBtn.addEventListener('click', () => {
+	goToSection(currentSection + 1, 'next');
+});
+
+
+window.addEventListener('hashchange', () => {
+	const newIndex = getIndexFromHash();
+	if (newIndex !== currentSection) {
+		goToSection(newIndex);
+	}
+});
+
+
+function init() {
+	buildSectionIndex();
+	currentSection = getIndexFromHash();
+	previousSection = currentSection;
+
+	sections.forEach((section, index) => {
+		if (index === currentSection) {
+			section.classList.add('no-transition');
+			section.style.display = 'block';
+			section.classList.add('active');
+
+			requestAnimationFrame(() => {
+				requestAnimationFrame(() => {
+					section.classList.remove('no-transition');
+				});
+			});
+
+			mainContainer.style.height = section.scrollHeight + 'px';
+		} else {
+			section.style.display = 'none';
+		}
+	});
+
+	prevBtn.disabled = currentSection === 0;
+	nextBtn.disabled = currentSection === sections.length - 1;
+
+	const indexItems = document.querySelectorAll('.section-index-item');
+	indexItems.forEach((item) => {
+		item.classList.toggle('active', parseInt(item.dataset.sectionIndex) === currentSection);
+	});
+
+	// Accent bar animation
+	const accentBar = d3.select('#accent-bar');
+	const barWidth = 1400;
+
+	accentBar.selectAll('*')
+		.attr('transform', `translate(-${barWidth}, 0)`)
+		.transition()
+		.duration(1200)
+		.ease(d3.easeQuadOut)
+		.attr('transform', 'translate(0, 0)');
+}
+
+init();

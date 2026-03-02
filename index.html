@@ -6,12 +6,13 @@
     <title>The Toronto Transit Reliability Project</title>
 
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/nav.css" />
     <link rel="icon" href="assets/img/favicon.ico" type="image/x-icon" />
   </head>
   <body>
     <main>
       <!-- SPLASH -->
-      <section id="intro" class="vis-section">
+        <section id="intro" class="vis-section" data-title="Introduction">
         <img src="assets/img/ttc.jpg" />
         <h1>The Toronto Transit Reliability Project</h1>
         <svg
@@ -34,7 +35,7 @@
         </h3>
       </section>
 
-      <section class="vis-section">
+      <section class="vis-section" data-title="Intro" data-nav-hidden="true">
         <div class="section-text">
           <h2>Introduction</h2>
           <p>
@@ -46,7 +47,7 @@
         </div>
       </section>
 
-      <section id="vis1-section" class="vis-section">
+      <section id="vis1-section" class="vis-section" data-title="Seasonality">
         <div class="section-text">
           <p>
             You may have noticed that some months feel worse than others. This
@@ -67,7 +68,7 @@
         </div>
       </section>
 
-      <section id="vis2-section" class="vis-section">
+      <section id="vis2-section" class="vis-section" data-title="Time">
         <div class="section-text">
           <h2>When Do Delays Happen?</h2>
           <p>
@@ -82,7 +83,7 @@
         </div>
       </section>
 
-      <section class="vis-section">
+      <section class="vis-section" data-title="Delay Propagation" data-nav-hidden="true">
         <div class="section-text">
           <p>
             Time of day or season are not the only factors that affect delays.
@@ -91,7 +92,7 @@
         </div>
       </section>
 
-      <section id="vis3-section" class="vis-section">
+      <section id="vis3-section" class="vis-section" data-title="Lines">
         <div class="section-text">
           <h2>Which Lines are the Worst?</h2>
           <p>
@@ -108,7 +109,7 @@
         <div id="vis3" class="vis"></div>
       </section>
 
-      <section id="vis4-section" class="vis-section">
+      <section id="vis4-section" class="vis-section" data-title="Clusters">
         <div class="section-text">
           <h2>Are There Delay Clusters?</h2>
           <p>
@@ -136,7 +137,7 @@
 
       </section>
 
-      <section id="vis5-section" class="vis-section">
+      <section id="vis5-section" class="vis-section" data-title="Weak Points">
         <div class="section-text">
           <h2>Fundamental Issues</h2>
           <p>
@@ -169,7 +170,7 @@
         <div id="vis5" class="vis"></div>
       </section>
 
-      <section class="vis-section">
+      <section id="solution-section" class="vis-section" data-title="Solutions">
         <div class="section-text">
           <h2>What's the Solution?</h2>
           <p>
@@ -224,7 +225,7 @@
           </g>
         </svg>
       </button>
-      <span id="section-indicator">1 of X</span>
+      <div id="section-index" class="section-index"></div>
       <button id="next-btn" class="nav-btn">
         <svg
           xmlns="http://www.w3.org/2000/svg"

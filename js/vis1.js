@@ -45,9 +45,14 @@ function drawVis1(data) {
 
     // Heatmap color scale
     const extent = d3.extent(data, d => d.avg);
+    const root = document.documentElement;
+    const visColors = ['--vis1', '--vis2', '--vis3', '--vis4', '--vis5']
+        .map(v => getComputedStyle(root).getPropertyValue(v).trim());
+    const [min, max] = extent;
     const color = d3.scaleLinear()
-        .domain([extent[0], (extent[0] + extent[1]) / 2, extent[1]])
-        .range(["#ff9d4c", "#ef6548", "#ce2900"]); 
+        .domain([min, min*0.75+max*0.25, (min+max)/2, min*0.25+max*0.75, max])
+        .range(visColors)
+        .interpolate(d3.interpolateLab);
 
     const arcs = pie(data);
 

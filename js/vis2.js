@@ -43,6 +43,9 @@ class TimeDelayVisualizer {
     }
 
     this.config = config;
+    const root = document.documentElement;
+    this.visColors = ['--vis1', '--vis2', '--vis3', '--vis4', '--vis5']
+      .map(v => getComputedStyle(root).getPropertyValue(v).trim());
 
     this.svg = this.container
       .append('svg')
@@ -95,13 +98,11 @@ class TimeDelayVisualizer {
   }
 
   getColorForCount(count) {
-    // Use a continuous color scale instead of buckets
     const maxCount = this.maxCount || 1500;
-
-    // Create a smooth gradient from cool to hot colors
-    const colorScale = d3_vis2.scaleSequential()
-      .domain([0, maxCount])
-      .interpolator(d3_vis2.interpolateYlOrRd);
+    const colorScale = d3_vis2.scaleLinear()
+      .domain([0, maxCount*0.25, maxCount*0.5, maxCount*0.75, maxCount])
+      .range(this.visColors)
+      .interpolate(d3_vis2.interpolateLab);
 
     return colorScale(count);
   }
@@ -278,13 +279,10 @@ class TimeDelayVisualizer {
       .attr('y2', '0%');
 
     // Add color stops for the gradient
-    const stops = [
-      { offset: '0%', color: d3_vis2.interpolateYlOrRd(0) },
-      { offset: '25%', color: d3_vis2.interpolateYlOrRd(0.25) },
-      { offset: '50%', color: d3_vis2.interpolateYlOrRd(0.5) },
-      { offset: '75%', color: d3_vis2.interpolateYlOrRd(0.75) },
-      { offset: '100%', color: d3_vis2.interpolateYlOrRd(1) }
-    ];
+    const stops = this.visColors.map((color, i) => ({
+      offset: `${i * 25}%`,
+      color: color
+    }));
 
     stops.forEach(stop => {
       gradient.append('stop')
