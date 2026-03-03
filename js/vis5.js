@@ -107,11 +107,20 @@ function buildDOM() {
   const container = d3.select("#vis5-container");
   container.html(""); 
 
-  const sectionText = container.append("div").attr("class", "section-text");
-  sectionText.append("h2").text("Fundamental Issues");
+  const sectionText = container.append("div").attr("class", "section-text")
+    .style("display", "flex")
+    .style("align-items", "baseline")
+    .style("flex-wrap", "wrap")
+    .style("gap", "15px");
+
+  sectionText.append("h2")
+    .text("Fundamental Issues")
+    .style("margin", "0");
+
   sectionText
     .append("p")
-    .text("Explore the root causes of subway delays across the network.");
+    .text("Explore the root causes of subway delays across the network.")
+    .style("margin", "0");
 
   container
     .append("div")
@@ -140,7 +149,9 @@ function buildDOM() {
     .attr("id", "vis5-histograms")
     .style("display", "flex")
     .style("flex-direction", "column")
-    .style("gap", "20px");
+    .style("gap", "20px")
+    .style("max-height", "600px")
+    .style("overflow-y", "auto");
 
   const rightPanel = mainLayout
     .append("div")
@@ -754,10 +765,20 @@ async function fetchCsvData() {
   cachedCsv = await d3.csv(filePath, (d) => {
     const dateObj = d["Date"].replace(/-/g, "/").split("/");
     const timeObj = d["Time"].split(":");
+    
+    const y = safeParseInt(dateObj[0]);
+    const m = safeParseInt(dateObj[1]);
+    const d_val = safeParseInt(dateObj[2]);
+    let dow = undefined;
+    if (y !== undefined && m !== undefined && d_val !== undefined) {
+      dow = new Date(y, m - 1, d_val).getDay();
+    }
+    
     const prelimObject = {
-      year: safeParseInt(dateObj[0]),
-      month: safeParseInt(dateObj[1]),
-      day: safeParseInt(dateObj[2]),
+      year: y,
+      month: m,
+      day: d_val,
+      dayOfWeek: dow,
       hour: safeParseInt(timeObj[0]),
       minute: safeParseInt(timeObj[1]),
       station: d["Station"],
@@ -845,8 +866,6 @@ async function updateHistograms() {
   const container = d3.select("#vis5-histograms");
   container.html(""); 
 
-  if (!selectedStation) return;
-
   const csvContent = await fetchCsvData();
 
   const validCodes = new Set();
@@ -856,10 +875,15 @@ async function updateHistograms() {
   });
 
   const stationFiltered = csvContent.filter((d) => {
-    const sName = renameStation(
-      stripStation(d.station.toLowerCase().trim()).trim(),
-    ).trim();
-    return sName === selectedStation && validCodes.has(d.code);
+    if (!validCodes.has(d.code)) return false;
+    
+    if (selectedStation) {
+      const sName = renameStation(
+        stripStation(d.station.toLowerCase().trim()).trim(),
+      ).trim();
+      return sName === selectedStation;
+    }
+    return true; 
   });
 
   const stackKeys = ["equipment issue", "employee issue", "passenger issue"];
@@ -990,6 +1014,8 @@ async function updateHistograms() {
       );
   };
 
+  const displayTitle = selectedStation ? sentence_case(selectedStation) : "All Stations";
+
   if (selectedMonth === 0) {
     let monthData = stationFiltered;
     if (selectedHour !== -1) {
@@ -1000,7 +1026,7 @@ async function updateHistograms() {
       });
     }
     const plotData = processDataForStack(monthData, (d) => d.month, 1, 12);
-    drawHistogram(plotData, `Monthly Delays: ${sentence_case(selectedStation)}`, (val) =>
+    drawHistogram(plotData, `Monthly Delays: ${displayTitle}`, (val) =>
       d3.timeFormat("%b")(new Date(2000, val - 1, 1)),
     );
   }
@@ -1013,10 +1039,29 @@ async function updateHistograms() {
     const plotData = processDataForStack(hourData, (d) => d.hour, 0, 23);
     drawHistogram(
       plotData,
-      `Hourly Delays: ${sentence_case(selectedStation)}`,
+      `Hourly Delays: ${displayTitle}`,
       (val) => `${val.toString().padStart(2, "0")}:00`,
     );
   }
+
+  let dowData = stationFiltered;
+  if (selectedMonth !== 0) {
+    dowData = dowData.filter((d) => d.month === selectedMonth);
+  }
+  if (selectedHour !== -1) {
+    dowData = dowData.filter((d) => {
+      const startHour = d.hour + d.minute / 60;
+      const endHour = startHour + d.minDelay / 60;
+      return startHour < selectedHour + 1 && endHour >= selectedHour;
+    });
+  }
+  const dowPlotData = processDataForStack(dowData, (d) => d.dayOfWeek, 0, 6);
+  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  drawHistogram(
+    dowPlotData,
+    `Day of Week Delays: ${displayTitle}`,
+    (val) => daysOfWeek[val]
+  );
 }
 
 function buildControls(map) {
@@ -1031,6 +1076,13 @@ function buildControls(map) {
 
   let rawDelayData = [];
 
+  const updateDeselectBtnVisibility = () => {
+    const btn = d3.select("#vis5-deselect-btn");
+    if (!btn.empty()) {
+      btn.style("display", selectedStation ? "block" : "none");
+    }
+  };
+
   const updateMapAndList = async () => {
     rawDelayData = await getDelayData();
     const { highlights, colorScale, lowest, highest } =
@@ -1039,6 +1091,7 @@ function buildControls(map) {
     map.drawLegend(colorScale, lowest, highest);
     updateStationSearchList();
     updateHistograms();
+    updateDeselectBtnVisibility();
   };
 
   map.onStationClick = (stationName) => {
@@ -1047,6 +1100,7 @@ function buildControls(map) {
     map.highlightStations(highlights);
     updateStationSearchList();
     updateHistograms();
+    updateDeselectBtnVisibility();
   };
 
   const topRow = topContainer
@@ -1226,8 +1280,15 @@ function buildControls(map) {
     },
   );
 
-  const searchHeader = searchWrapper
+  const searchTopRow = searchWrapper
     .append("div")
+    .style("display", "flex")
+    .style("gap", "10px")
+    .style("align-items", "center");
+
+  const searchHeader = searchTopRow
+    .append("div")
+    .style("flex", "1")
     .style("display", "flex")
     .style("justify-content", "space-between")
     .style("align-items", "center")
@@ -1243,6 +1304,27 @@ function buildControls(map) {
     .text("Search Station")
     .style("font-weight", "bold");
   const caret = searchHeader.append("span").text("▼");
+
+  const deselectBtn = searchTopRow
+    .append("button")
+    .attr("id", "vis5-deselect-btn")
+    .text("Clear")
+    .style("padding", "8px 12px")
+    .style("cursor", "pointer")
+    .style("border", "1px solid #ccc")
+    .style("border-radius", "4px")
+    .style("background", "#dc3545")
+    .style("color", "white")
+    .style("font-weight", "bold")
+    .style("display", "none")
+    .on("click", () => {
+      selectedStation = null;
+      const { highlights } = getHighlightInfo(rawDelayData);
+      map.highlightStations(highlights);
+      updateStationSearchList();
+      updateHistograms();
+      updateDeselectBtnVisibility();
+    });
 
   const dropdownContainer = searchWrapper
     .append("div")
@@ -1317,6 +1399,7 @@ function buildControls(map) {
         updateStationSearchList();
         toggleDropdown(false);
         updateHistograms();
+        updateDeselectBtnVisibility();
       })
       .merge(items)
       .style("background-color", (d) =>
