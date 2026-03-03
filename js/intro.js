@@ -209,4 +209,5 @@ function initRailAnimation() {
 		});
 }
 
-initRailAnimation();
+// Trigger on initial page load if the intro section is already active.
+triggerVisAnimation(currentSection);
