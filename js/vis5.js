@@ -72,7 +72,6 @@ const delayCodes = {
   },
 };
 
-
 const codeToCause = {};
 for (const [cause, codes] of Object.entries(delayCodes)) {
   for (const code of Object.keys(codes)) {
@@ -83,12 +82,23 @@ for (const [cause, codes] of Object.entries(delayCodes)) {
 const global_lowest = 0;
 const global_highest = 2000;
 
-
 let selectedYear = "2024";
 let selectedMonth = 0; 
 let selectedHour = -1; 
 let selectedCauses = ["equipment issue", "employee issue", "passenger issue"];
 let selectedStation = null;
+
+const sentence_case = (text) => {
+  if (!text) return "";
+  return text
+    .toLowerCase()
+    .split(/([ -])/)
+    .map((part) => {
+      if (part === " " || part === "-") return part;
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join("");
+};
 
 /**
  * Generates the DOM structure inside the container so HTML doesn't need to be modified.
@@ -103,21 +113,18 @@ function buildDOM() {
     .append("p")
     .text("Explore the root causes of subway delays across the network.");
 
-  
   container
     .append("div")
     .attr("id", "vis5-top-controls")
     .style("margin-top", "20px")
     .style("margin-bottom", "15px");
 
-  
   const mainLayout = container
     .append("div")
     .style("display", "flex")
     .style("flex-wrap", "wrap")
     .style("gap", "20px");
 
-  
   const leftPanel = mainLayout
     .append("div")
     .attr("id", "vis5-left-controls")
@@ -128,7 +135,6 @@ function buildDOM() {
     .style("flex-direction", "column")
     .style("gap", "20px");
 
-  
   leftPanel
     .append("div")
     .attr("id", "vis5-histograms")
@@ -136,14 +142,12 @@ function buildDOM() {
     .style("flex-direction", "column")
     .style("gap", "20px");
 
-  
   const rightPanel = mainLayout
     .append("div")
     .style("flex", "2.5")
     .style("min-width", "400px");
   rightPanel.append("div").attr("id", "vis5").attr("class", "vis");
 
-  
   if (d3.select("#vis5-tooltip").empty()) {
     d3.select("body")
       .append("div")
@@ -169,7 +173,6 @@ const getHighlightInfo = (minutesLostData) => {
   const lowest = global_lowest;
   let highest = global_highest;
 
-  
   if (selectedMonth !== 0 && selectedHour !== -1) highest /= 18;
   else if (selectedMonth !== 0) highest /= 7;
   else if (selectedHour !== -1) highest /= 7;
@@ -206,7 +209,6 @@ const getHighlightInfo = (minutesLostData) => {
   };
 };
 
-
 class SubwayVisualizer {
   constructor(containerId, options = {}) {
     this.container = d3.select(containerId);
@@ -234,7 +236,6 @@ class SubwayVisualizer {
       .style("margin", "auto")
       .style("background", this.backgroundColor);
 
-    
     this.layers = {
       lines: this.svg.append("g").attr("class", "layer-lines"),
       stations: this.svg.append("g").attr("class", "layer-stations"),
@@ -253,9 +254,8 @@ class SubwayVisualizer {
     const minutes = this.delayLookup.get(stationName) || 0;
     const tooltip = d3.select("#vis5-tooltip");
 
-    tooltip.html(`<strong>${stationName}</strong><br/>${minutes} mins lost`);
+    tooltip.html(`<strong>${sentence_case(stationName)}</strong><br/>${minutes} mins lost`);
 
-    
     tooltip.style("opacity", 0.01);
     const tNode = tooltip.node();
     const tw = tNode.offsetWidth || 100;
@@ -264,7 +264,6 @@ class SubwayVisualizer {
     let left, top;
     const gap = 15;
 
-    
     switch (nameLocation) {
       case "TL":
         left = e.pageX - gap - tw;
@@ -385,17 +384,6 @@ class SubwayVisualizer {
       .on("mouseout", () => this.hideTooltip());
 
     const labelStations = allStations.filter((s) => s.name_location !== "-");
-
-    const sentence_case = (text) => {
-      return text
-        .toLowerCase()
-        .split(/([ -])/)
-        .map((part) => {
-          if (part === " " || part === "-") return part;
-          return part.charAt(0).toUpperCase() + part.slice(1);
-        })
-        .join("");
-    };
 
     this.layers.labels
       .selectAll(".station-label")
@@ -604,7 +592,6 @@ class SubwayVisualizer {
       (d) => d.station_name === selectedStation,
     );
 
-    
     this.layers.pulse
       .selectAll(".pulse-circle")
       .data(selectedTargets, (d) => d.station_name)
@@ -625,7 +612,6 @@ class SubwayVisualizer {
         (exit) => exit.remove(),
       );
 
-    
     function animatePulse(selection) {
       selection
         .transition()
@@ -642,7 +628,6 @@ class SubwayVisualizer {
         });
     }
 
-    
     this.layers.rings
       .selectAll(".selection-ring")
       .data(selectedTargets, (d) => d.station_name)
@@ -673,7 +658,6 @@ class SubwayVisualizer {
         (exit) => exit.remove(),
       );
 
-    
     this.layers.bubbles
       .selectAll(".highlight-bubble")
       .data(targets, (d) => d.station_name + d.x + d.y)
@@ -712,7 +696,6 @@ class SubwayVisualizer {
   }
 }
 
-
 const validYears = {
   2022: "ttc-subway-delay-data-2022.csv",
   2023: "ttc-subway-delay-data-2023.csv",
@@ -746,7 +729,6 @@ const renameStation = (s) => {
   }
   return s;
 };
-
 
 let cachedYear = null;
 let cachedCsv = [];
@@ -873,7 +855,6 @@ async function updateHistograms() {
       Object.keys(delayCodes[cause]).forEach((c) => validCodes.add(c));
   });
 
-  
   const stationFiltered = csvContent.filter((d) => {
     const sName = renameStation(
       stripStation(d.station.toLowerCase().trim()).trim(),
@@ -887,7 +868,6 @@ async function updateHistograms() {
     .domain(stackKeys)
     .range(["#3498db", "#f39c12", "#2ecc71"]); 
 
-  
   const processDataForStack = (data, timeKeyGetter, minKey, maxKey) => {
     const grouped = d3.group(data, timeKeyGetter);
     const plotData = [];
@@ -922,7 +902,6 @@ async function updateHistograms() {
       .style("margin-top", "0")
       .style("margin-bottom", "10px");
 
-    
     const legendDiv = wrapper
       .append("div")
       .style("display", "flex")
@@ -939,7 +918,7 @@ async function updateHistograms() {
         .style("width", "8px")
         .style("height", "8px")
         .style("background-color", stackColors(k));
-      l.append("span").text(k.split(" ")[0]);
+      l.append("span").text(sentence_case(k));
     });
 
     const width = 350;
@@ -988,7 +967,7 @@ async function updateHistograms() {
       .attr("height", (d) => y(d[0]) - y(d[1]))
       .attr("width", x.bandwidth())
       .append("title")
-      .text((d) => `${d[1] - d[0]} mins lost (${d.cause})`); 
+      .text((d) => `${d[1] - d[0]} mins lost (${sentence_case(d.cause)})`); 
 
     const xAxis = d3.axisBottom(x).tickFormat(formatLabel);
     
@@ -1011,7 +990,6 @@ async function updateHistograms() {
       );
   };
 
-  
   if (selectedMonth === 0) {
     let monthData = stationFiltered;
     if (selectedHour !== -1) {
@@ -1022,12 +1000,11 @@ async function updateHistograms() {
       });
     }
     const plotData = processDataForStack(monthData, (d) => d.month, 1, 12);
-    drawHistogram(plotData, `Monthly Delays: ${selectedStation}`, (val) =>
+    drawHistogram(plotData, `Monthly Delays: ${sentence_case(selectedStation)}`, (val) =>
       d3.timeFormat("%b")(new Date(2000, val - 1, 1)),
     );
   }
 
-  
   if (selectedHour === -1) {
     let hourData = stationFiltered;
     if (selectedMonth !== 0) {
@@ -1036,17 +1013,15 @@ async function updateHistograms() {
     const plotData = processDataForStack(hourData, (d) => d.hour, 0, 23);
     drawHistogram(
       plotData,
-      `Hourly Delays: ${selectedStation}`,
+      `Hourly Delays: ${sentence_case(selectedStation)}`,
       (val) => `${val.toString().padStart(2, "0")}:00`,
     );
   }
 }
 
-
 function buildControls(map) {
   const topContainer = d3.select("#vis5-top-controls");
 
-  
   const containerHTML = d3.select(
     "#vis5-left-controls > :not(#vis5-histograms)",
   );
@@ -1081,7 +1056,6 @@ function buildControls(map) {
     .style("flex-wrap", "wrap")
     .style("gap", "15px");
 
-  
   const yearOptions = Object.keys(validYears).sort((a, b) =>
     a.localeCompare(b),
   );
@@ -1135,7 +1109,6 @@ function buildControls(map) {
     }
   });
 
-  
   const causesDiv = topRow
     .append("div")
     .style("display", "flex")
@@ -1158,13 +1131,10 @@ function buildControls(map) {
       .text(" " + causeStr.replace(/\b\w/g, (c) => c.toUpperCase()));
   });
 
-  
   const searchWrapper = leftContainer
     .insert("div", "#vis5-histograms")
     .style("position", "relative")
     .style("z-index", "1001");
-
-  
 
   const createSlider = (parent, title, min, max, step, initialVal, formatLabel, tickInterval, onChange) => {
     const wrapper = parent.append("div").style("display", "flex").style("align-items", "center").style("gap", "10px");
@@ -1175,7 +1145,6 @@ function buildControls(map) {
       .attr("type", "range")
       .attr("min", min).attr("max", max).attr("step", step)
       .property("value", initialVal);
-    
     
     const ticks = sliderCol.append("div").style("display", "flex").style("justify-content", "space-between").style("font-size", "10px").style("color", "#666");
     for(let i = min; i <= max; i += tickInterval) {
@@ -1193,7 +1162,6 @@ function buildControls(map) {
 
     let timer = null;
 
-    
     const snapToNext = () => {
       let currentVal = parseInt(input.property("value"));
       let nextVal = currentVal + step;
@@ -1227,7 +1195,6 @@ function buildControls(map) {
     .style("flex-direction", "column")
     .style("gap", "20px");
 
-  
   createSlider(
     slidersDiv,
     "Month",
@@ -1244,7 +1211,6 @@ function buildControls(map) {
     },
   );
 
-  
   createSlider(
     slidersDiv,
     "Hour",
@@ -1260,7 +1226,6 @@ function buildControls(map) {
     },
   );
 
-  
   const searchHeader = searchWrapper
     .append("div")
     .style("display", "flex")
@@ -1323,8 +1288,14 @@ function buildControls(map) {
 
   const updateStationSearchList = () => {
     const query = searchInput.property("value").toLowerCase();
+    
+    const validMapStations = new Set();
+    if (map.data && map.data.lines) {
+      map.data.lines.forEach(line => line.stations.forEach(s => validMapStations.add(s.station_name)));
+    }
+
     const filtered = rawDelayData
-      .filter((d) => d.name.toLowerCase().includes(query))
+      .filter((d) => validMapStations.has(d.name) && d.name.toLowerCase().includes(query))
       .sort((a, b) => b.minutesLost - a.minutesLost);
 
     const items = resultsDiv
@@ -1353,7 +1324,7 @@ function buildControls(map) {
       )
       .html(
         (d) =>
-          `<strong>${d.name}</strong> <span style="font-size:0.8em; color:gray">(${d.lines.join(", ")})</span><br/>${d.minutesLost} mins lost`,
+          `<strong>${sentence_case(d.name)}</strong> <span style="font-size:0.8em; color:gray">(${d.lines.join(", ")})</span><br/>${d.minutesLost} mins lost`,
       );
 
     items.exit().remove();
@@ -1361,7 +1332,6 @@ function buildControls(map) {
 
   searchInput.on("input", updateStationSearchList);
 
-  
   updateMapAndList();
 }
 
@@ -1426,7 +1396,6 @@ async function makeVisualization() {
 
   return map;
 }
-
 
 buildDOM();
 await makeVisualization();
