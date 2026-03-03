@@ -1,132 +1,119 @@
-/*
-    AI USE DISCLOSURE
-
-    This would've been impossible for me to do completely
-    on my own and is a lot of overhead that wouldn't be
-    conductive to my learning.
-
-    This was AI generated, although tweaked:
-    - Most of the SubwayVisualizer
-    - What draws the lines
-    - What could add circles and highlights between segments
-
-    These had more input from me - this had more line-by-line work:
-    - Mapping out the stations as seen in line_export.json. I drew this out
-      myself, but I used AI to process that into a format that this
-      file can understand.
-    - Making very small specific tweaks to cleaning up the dataset 
-      that AI missed (e.g. station renamings)
-    - Many (but not all) of the code in makeVisualization, since this has
-      to be tailored to my datasource. That being said, certain "how-tos"
-      were AI assisted, such as knowing how to interpolate and
-      how to use linear scales with three or more checkpoints.
-*/
-
-const global_lowest = 0;
-const global_highest = 2600;
-
-let selectedYear = "2024";
-/**
- * @type {string[]}
- */
-let selectedMonths = [];
-/**
- * @type {string[]}
- */
-let selectedCodes = [];
+// If using a bundler like Vite, uncomment the next line and remove the window.d3 assignment:
+// import * as d3 from 'd3';
 
 /** @typedef {import('d3')} d3 */
 /** @type {d3} */
 const d3 = window.d3;
 
-/*
-    {
-        "name": "keelesdale",
-        "minutesLost": 0
+
+/**
+ * The four+ letter codes are the actual codes found in the data (e.g. "EUAC").
+ * When displayed to the user, consolidate all the delay codes to
+ * "equipment issue" or "employee issue" or "passenger issue"
+ */
+ const delayCodes = {
+    "equipment issue": {
+        "EUAC": "Air Conditioning",
+        "EUAL": "Alternating Current",
+        "EUATC": "ATC RC&S Equipment",
+        "EUBK": "Brakes",
+        "EUBO": "Body",
+        "EUCA": "Compressed Air",
+        "EUCH": "Chopper Control",
+        "EUCO": "Couplers",
+        "EUDO": "Door Problems - Faulty Equipment",
+        "EUHV": "High Voltage",
+        "EULT": "Lighting System",
+        "EULV": "Low Voltage",
+        "EUNT": "Equipment - No Trouble Found",
+        "EUPI": "Propulsion System",
+        "EUSC": "Speed Control Equipment",
+        "EUTL": "Trainline System",
+        "EUTM": "Traction Motors",
+        "EUTR": "Trucks",
+        "PUATC": "ATC Signals Other",
+        "PUCBI": "Central Logic Controller Failure",
+        "PUCSC": "Signal Control Problem - Signals",
+        "PUCSS": "Central Office Signalling System",
+        "PUSSW": "Track Switch Failure - Signal Related Problem"
+    },
+    "employee issue": {
+        "EUME": "RC&S Maintenance Error - (Human)",
+        "EUOE": "Rail Cars & Shops Opr. Error",
+        "MUCL": "Divisional Clerk Related",
+        "MUESA": "No Operator Immediately Available",
+        "MUIE": "Injured Employee",
+        "MULD": "Labour Dispute - Subway",
+        "MUNOA": "No Operator Immediately Available - Not E.S.A. Related",
+        "MUTD": "Training Department Related Delays",
+        "MUWR": "Work Refusal",
+        "TUATC": "ATC Operator Related",
+        "TUCC": "Transit Control Related Problems",
+        "TUMVS": "Operator Violated Signal",
+        "TUNIP": "Operator Not In Position",
+        "TUOS": "Operator Overshot Platform",
+        "TUSC": "Operator Overspeeding",
+        "TUSUP": "Supervisory Error"
+    },
+    "passenger issue": {
+        "MUD": "Door Problems - Passenger Related",
+        "MUDD": "Door Problems - Debris Related",
+        "MUI": "Injured or ill Customer (On Train) - Transported",
+        "MUIR": "Injured or ill Customer (On Train) - Medical Aid Refused",
+        "MUPAA": "Passenger Assistance Alarm Activated - No Trouble Found",
+        "MUPR1": "Priority One - Train in Contact With Person",
+        "PUTD": "Track Level Debris - Controllable",
+        "PUTDN": "Debris At Track Level - Uncontrollable",
+        "SUAE": "Assault / Employee Involved",
+        "SUAP": "Assault / Patron Involved",
+        "SUBT": "Bomb Threat",
+        "SUDP": "Disorderly Patron",
+        "SUEAS": "Emergency Alarm Station Activation",
+        "SUG": "Graffiti / Scratchiti",
+        "SUO": "Passenger Other",
+        "SUPOL": "Held By Polce - Non-TTC Related",
+        "SUSA": "Sexual Assault",
+        "SUSP": "Suspicious Package",
+        "SUUT": "Unauthorized at Track Level"
     }
+}
 
-    {name: string, minutesLost: number}
-*/
+
+const global_lowest = 0;
+const global_highest = 2600;
+
+let selectedYear = "2024";
+/** @type {string[]} */
+let selectedMonths = [];
+/** @type {string[]} */
+let selectedCodes = [];
 
 /**
- * @typedef {Object} StationEntry
- * @property {string} station_name - The display name of the station.
- * @property {number} x - X coordinate on the grid.
- * @property {number} y - Y coordinate on the grid.
- * @property {string} name_location - Label placement: TL|TM|TR|ML|MM|MR|BL|BM|BR|-.
- * '-' indicates an interchange where label is suppressed.
+ * Generates the DOM structure inside the container so HTML doesn't need to be modified.
  */
+function buildDOM() {
+  const container = d3.select("#vis5-container");
+
+  const sectionText = container.append("div").attr("class", "section-text");
+  
+  sectionText.append("h2").text("Fundamental Issues");
+  
+  sectionText.append("p").text("TEXT");
+  sectionText.append("p").text("TEXT");
+  
+  sectionText.append("div").attr("id", "vis5-select");
+
+  container.append("div").attr("id", "vis5").attr("class", "vis");
+}
 
 /**
- * @typedef {Object} StationHighlight
- * @property {string} color - CSS-compatible color for the highlight.
- * @property {radius} number - How big the circle highlighting the station is.
+ * @param {{name: string; minutesLost: number;}[]} minutesLostData 
  */
-
-/**
- * @typedef {Object} SegmentEntry
- * @property {lineId} number
- * @property {string} stationA
- * @property {string} stationB
- * @property {string} color
- */
-
-/**
- * @typedef {Object} LineEntry
- * @property {number} id - Unique identifier for the line.
- * @property {string} name - Display name of the subway line.
- * @property {[number, number, number]} color - RGB color array [0-255, 0-255, 0-255].
- * @property {StationEntry[]} stations - Ordered list of stations on this line.
- */
-
-/**
- * @typedef {Object} ExportFormat
- * @property {number} grid_width - The width of the coordinate system.
- * @property {number} grid_height - The height of the coordinate system.
- * @property {LineEntry[]} lines - Array of subway lines to render.
- */
-
-/**
- * @typedef {Object} VisualizerOptions
- * @property {number} [width=800] - SVG width in pixels.
- * @property {number} [height=600] - SVG height in pixels.
- * @property {number} [padding=50] - Padding around the map in pixels.
- * @property {number} [lineThickness=4] - Stroke width of the subway lines.
- * @property {number} [dotRadius=4] - Radius of the station circles.
- * @property {string} [fontFamily='sans-serif'] - Font family for station labels.
- * @property {string} [backgroundColor='white'] - CSS compatible background color.
- * @property {string} [textColor='black'] - CSS compatible Text color.
- */
-
-/**
- * @typedef {Object} HighlightStyle
- * @property {string} [color] - CSS color string (e.g., "red", "rgba(0,0,0,0.5)").
- * @property {number} [radius] - Radius size for the highlight bubble.
- */
-
-/**
- * @typedef {Object} SegmentDefinition
- * @property {number} lineId - The ID of the line the segment belongs to.
- * @property {string} stationA - Name of the starting station.
- * @property {string} stationB - Name of the ending station (must be adjacent to A).
- * @property {string} color - CSS color string for the segment highlight.
- */
-
-/**
-     * 
-     * @param {{
-    name: string;
-    minutesLost: number;
-}[]} minutesLostData 
-     */
 const getHighlightInfo = (minutesLostData) => {
+  // console.log("getHighlightInfo -", minutesLostData);
 
-  console.log("getHighlightInfo -", minutesLostData);
-
-
-
-  const lowest = global_lowest; // d3.min(minutesOnly);
-  const highest = global_highest; // d3.max(minutesOnly);
+  const lowest = global_lowest; 
+  const highest = global_highest; 
   const middle = (lowest + highest) * 0.75;
 
   const colorScale = d3
@@ -134,7 +121,9 @@ const getHighlightInfo = (minutesLostData) => {
     .domain([lowest, middle, highest])
     .range(["yellow", "red", "darkred"])
     .interpolate(d3.interpolateLab);
+  
   const radiusScale = d3.scaleLinear().domain([lowest, highest]).range([3, 25]);
+  
   const highlightInfo = minutesLostData.map((mld) => {
     const name = mld.name;
     const minsLost = mld.minutesLost;
@@ -146,11 +135,11 @@ const getHighlightInfo = (minutesLostData) => {
       radius: radius,
     };
   });
+  
   return highlightInfo.toSorted((a, b) => a.radius - b.radius);
 };
 
 // --- Main Class ---
-
 class SubwayVisualizer {
   /**
    * @param {string} containerId - The CSS selector for the container.
@@ -180,8 +169,6 @@ class SubwayVisualizer {
       .style("height", "auto")
       .style("display", "block")
       .style("margin", "auto")
-      // .attr("width", this.width)
-      // .attr("height", this.height)
       .style("background", this.backgroundColor);
 
     this.layers = {
@@ -197,6 +184,7 @@ class SubwayVisualizer {
   }
 
   render(data) {
+    console.log("CALLING RENDER");
     this.data = data;
 
     this.scales.x = d3
@@ -215,7 +203,7 @@ class SubwayVisualizer {
       .x((d) => this.scales.x(d.x))
       .y((d) => this.scales.y(d.y))
       .curve(d3.curveCatmullRom.alpha(0.5));
-
+    console.log("Line drawer data:", data);
     // LINE DRAWER
     this.layers.lines
       .selectAll(".subway-line")
@@ -261,14 +249,10 @@ class SubwayVisualizer {
 
     const labelStations = allStations.filter((s) => s.name_location !== "-");
 
-    /**
-     * Make it sentence case.
-     * @param {string} text name of the station.
-     */
     const sentence_case = (text) => {
       return text
         .toLowerCase()
-        .split(/([ -])/) // capture spaces and dashes
+        .split(/([ -])/)
         .map((part) => {
           if (part === " " || part === "-") return part;
           return part.charAt(0).toUpperCase() + part.slice(1);
@@ -318,7 +302,6 @@ class SubwayVisualizer {
           .attr("y", y - offset - 5)
           .style("text-anchor", "middle");
         break;
-
       case "MR":
         el.attr("x", x + offset)
           .attr("y", y)
@@ -332,7 +315,6 @@ class SubwayVisualizer {
       case "MM":
         el.attr("x", x).attr("y", y).style("text-anchor", "middle");
         break;
-
       case "BR":
         el.attr(
           "transform",
@@ -350,7 +332,6 @@ class SubwayVisualizer {
           .attr("y", y + offset + 8)
           .style("text-anchor", "middle");
         break;
-
       default:
         el.attr("x", x + offset)
           .attr("y", y)
@@ -358,12 +339,6 @@ class SubwayVisualizer {
     }
   }
 
-  /**
-   * Highlights stations with support for individual styling.
-   * * @param {{ name: string, color?: string, radius?: number }[]} requests
-   * List of stations to highlight. Can be a simple string name or an object with style overrides.
-   * @param {Object} defaultStyle - Fallback styles if not specified in the request object.
-   */
   highlightStations(requests) {
     const defaultStyle = {};
     if (!this.data) return;
@@ -394,8 +369,6 @@ class SubwayVisualizer {
         }
       }
 
-      // this ends up being unused since interchanges have to be disambiguated.
-      // except for line 5, we can ignore that.
       if (foundStation) {
         const isDuplicate = targets.some(
           (t) => t.x === foundStation.x && t.y === foundStation.y,
@@ -420,7 +393,7 @@ class SubwayVisualizer {
           enter
             .append("circle")
             .attr("class", "highlight-bubble")
-            .attr("r", 0) // Animate from 0
+            .attr("r", 0) 
             .attr("cx", (d) => this.scales.x(d.x))
             .attr("cy", (d) => this.scales.y(d.y))
             .attr("fill", (d) => d.fillColor)
@@ -440,12 +413,6 @@ class SubwayVisualizer {
       );
   }
 
-  /**
-   * Highlights line segments when needed.
-   *
-   * @param {SegmentEntry[]} segments
-   * @returns void
-   */
   highlightSegments(segments) {
     if (!this.data) return;
 
@@ -463,8 +430,6 @@ class SubwayVisualizer {
 
         if (idxA === -1 || idxB === -1) return null;
 
-        // Note: Because we are highlighting adjacent stations,
-        // a simple linear line is cleaner than trying to re-calculate the CatmullRom spline segment.
         const p1 = line.stations[idxA];
         const p2 = line.stations[idxB];
 
@@ -489,37 +454,15 @@ class SubwayVisualizer {
       .attr("class", "segment-highlight")
       .attr("fill", "none")
       .attr("stroke", (d) => d.color)
-      .attr("stroke-width", this.lineThickness + 4) // Make highlight slightly thicker
+      .attr("stroke-width", this.lineThickness + 4)
       .attr("stroke-linecap", "round")
       .attr("d", (d) => segmentLineGen(d.points));
   }
 }
 
 async function makeVisualization() {
-  /**
-   * @type {ExportFormat}
-   */
   const subwayData = await d3.json("assets/vis5/line_export.json");
 
-  const stationNamesList = (() => {
-    /**
-     * @type {string[]}
-     */
-    const stn_names = [];
-    for (const line of subwayData.lines) {
-      for (const stn of line.stations) {
-        stn_names.push(stn.station_name);
-      }
-    }
-    return stn_names;
-  })();
-
-  /**
-   * A set of all station names
-   */
-  const allStationNames = new Set();
-
-  // Original dimensions: 800x500, line thickness 6; mess around to see what works best
   const map = new SubwayVisualizer("#vis5", {
     width: 800,
     height: 600,
@@ -531,93 +474,65 @@ async function makeVisualization() {
     textColor: "#f9f9f9",
   });
 
-  // /**
-  //  * @type {{name: string, minutesLost: number}[]}
-  //  */
-  // const minutesLostData = await d3.json("assets/vis5/delay_minutes_2024.json");
-
   const minutesLostData = await getDelayData(
     selectedYear,
     selectedMonths,
     selectedCodes,
   );
-  // console.log(minutesLostData.toSorted((a, b) => a.name.localeCompare(b.name)));
-  const minutesOnly = minutesLostData.map((m) => m.minutesLost);
 
   const highlightInfo = getHighlightInfo(minutesLostData);
 
-  /*
-        SETS THE HIGHLIGHT STATE!!!
-        The MAX delay (darkest red) is 2209.
-        The lighest can effectively be treated as 0.
-        Radius is a linear scale, color uses a recommended scale for color.
+  // Watch for when vis4 section becomes active
+  // const currentSection = document.querySelector("#vis5-section");
+// Watch for when the section becomes active or is forced to show
+  const currentSection = document.querySelector("#vis5-section");
+  if (currentSection) {
+    // Check if it should be shown immediately on load
+    const isInitiallyVisible = currentSection.classList.contains("active") || currentSection.classList.contains("force-show");
+    let wasActive = isInitiallyVisible;
 
-        The data uses delays ONLY in 2024. Measure is total delay MINUTES
-        in that year.
-        Interchanges are distinct, and are distanced apart a bit.
-        Line 5 is unused because it has not opened yet.
-    */
+    // If it has 'force-show' or 'active' on page load, render immediately
+    if (isInitiallyVisible) {
+      map.render(subwayData);
+      map.highlightStations(highlightInfo);
+    }
 
-  // Watch for when vis4 section becomes active via the navigation
-  const vis4Section = document.querySelector("#vis4-section");
-
-  if (vis4Section) {
-    let wasActive = false;
-
-    // Use MutationObserver to watch for class changes
     const observer = new MutationObserver(() => {
-      const isActive = vis4Section.classList.contains("active");
-
-      // Only trigger when transitioning from inactive to active
+      // Treat both 'active' and 'force-show' as triggers to show the map
+      const isActive = currentSection.classList.contains("active") || currentSection.classList.contains("force-show");
+      
       if (isActive && !wasActive) {
-        // Clear data binding and remove elements
         map.layers.lines.selectAll(".subway-line").data([]).exit().remove();
         map.layers.stations.selectAll(".station-dot").data([]).exit().remove();
-        map.layers.bubbles
-          .selectAll(".highlight-bubble")
-          .data([])
-          .exit()
-          .remove();
+        map.layers.bubbles.selectAll(".highlight-bubble").data([]).exit().remove();
         map.layers.labels.selectAll(".station-label").data([]).exit().remove();
 
-        // Small delay to let the section slide in first
         setTimeout(() => {
           map.render(subwayData);
           map.highlightStations(highlightInfo);
         }, 100);
       }
-
       wasActive = isActive;
     });
 
-    observer.observe(vis4Section, {
+    observer.observe(currentSection, {
       attributes: true,
       attributeFilter: ["class"],
     });
   }
+
+
+
   return map;
 }
 
 const validYears = {
   2025: "TTC Subway Delay Data since 2025.csv",
-  // 2018: "ttc-subway-delay-data-2018.csv",
-  // 2019: "ttc-subway-delay-data-2019.csv",
-  // 2020: "ttc-subway-delay-data-2020.csv",
-  // 2021: "ttc-subway-delay-data-2021.csv",
   2022: "ttc-subway-delay-data-2022.csv",
   2023: "ttc-subway-delay-data-2023.csv",
   2024: "ttc-subway-delay-data-2024.csv",
 };
 
-/**
- * Returns the delay data. Most of the code was done by myself,
- * although I did ask AI for the existence of some functions.
- *
- * @param {string} year determines the dataset used (valid: 2018-2025)
- * @param {number[]} months_ COUNTS FROM 1 / only display these months, or blank for all.
- * @param {string[]} delay_codes filter by these delay codes, or blank for all
- * @returns {Promise<{name: string, minutesLost: number}[]>}
- */
 async function getDelayData(year, months_, delay_codes) {
   const months = months_.map((v) => {
     if (typeof v === "string") {
@@ -627,9 +542,6 @@ async function getDelayData(year, months_, delay_codes) {
     }
   });
 
-  /**
-   * @type {{changeFrom: string, changeTo: string}[]}
-   */
   const stationAliases = [
     { changeFrom: "bloor", changeTo: "bloor-yonge" },
     { changeFrom: "yonge bd", changeTo: "bloor-yonge-bd" },
@@ -645,19 +557,9 @@ async function getDelayData(year, months_, delay_codes) {
     { changeFrom: "kennedy bd", changeTo: "kennedy" },
     { changeFrom: "kennedy srt", changeTo: "kennedy-srt" },
   ];
-  /**
-   *
-   * @param {string} s station. or something. MUST BE IN LOWERCASE
-   * @return {string}
-   */
-  const stripStation = (s) => {
-    return s.replace(" station", "").replace("statio", "");
-  };
-  /**
-   *
-   * @param {string} s
-   * @returns {string}
-   */
+
+  const stripStation = (s) => s.replace(" station", "").replace("statio", "");
+
   const renameStation = (s) => {
     s = s.replace(/\s*\(.*/, "").trim();
     s = s.replace("ctr", "centre");
@@ -674,9 +576,7 @@ async function getDelayData(year, months_, delay_codes) {
     console.error("Invalid year name!");
     return undefined;
   }
-  /*
-    Relative URL to the corresponding CSV file.
-  */
+  
   const filePath = `data/vis5_delays/${fileName}`;
 
   const safeParseInt = (s) => {
@@ -686,12 +586,11 @@ async function getDelayData(year, months_, delay_codes) {
       return undefined;
     }
   };
-  // Date,Time,Day,Station,Code,Min Delay,Min Gap,Bound,Line,Vehicle
+  
   const csvContent = await d3.csv(filePath, (d) => {
     const dateObj = d["Date"].split("/");
     const timeObj = d["Time"].split(":");
-    // if ANY of these fields are null or undefined,
-    // this row shall be filtered out
+    
     const prelimObject = {
       year: safeParseInt(dateObj[0]),
       month: safeParseInt(dateObj[1]),
@@ -700,28 +599,24 @@ async function getDelayData(year, months_, delay_codes) {
       minute: safeParseInt(timeObj[1]),
       station: d["Station"],
       code: d["Code"],
-      minDelay: d["Min Delay"],
-      minGap: d["Min Gap"],
+      minDelay: safeParseInt(d["Min Delay"]) || 0, // Ensure numbers are parsed
+      minGap: safeParseInt(d["Min Gap"]) || 0,
       bound: d["Bound"],
       line: d["Line"],
       vehicle: d["Vehicle"],
     };
+    
     const hasUndefined = Object.values(prelimObject).some(
       (v) => v === undefined || v === null,
     );
     if (hasUndefined) {
       return undefined;
     }
-    /**
-     * @type {{ [K in keyof (typeof prelimObject)]-?: NonNullable<(typeof prelimObject)[K]> }}
-     */
-    const prelimObj2 = prelimObject;
-    return prelimObj2;
+    return prelimObject;
   });
 
   const mappedCsv = csvContent.map((v) => v);
 
-  // contains delay instances only I want to ever deal with
   const filtered = mappedCsv.filter((d) => {
     const monthsSet = new Set(months);
     const delayCodesSet = new Set(delay_codes);
@@ -730,17 +625,18 @@ async function getDelayData(year, months_, delay_codes) {
       (delay_codes.length === 0 || delayCodesSet.has(d.code))
     );
   });
-  // thanks gpt for telling me that rollup exists
+  
   const rolledUp = d3.rollup(
     filtered,
     (v) => d3.sum(v, (d) => d.minDelay),
     (d) => d.station,
   );
+  
   const preRename = Array.from(rolledUp, ([k, v]) => ({
     name: k,
     minutesLost: v,
   }));
-  // processing stuff to be compatible with my code
+  
   const renamed = preRename.map((d) => ({
     name: renameStation(
       stripStation(d.name.toLowerCase().trim()).trim(),
@@ -748,7 +644,6 @@ async function getDelayData(year, months_, delay_codes) {
     minutesLost: d.minutesLost,
   }));
 
-  // can't use d3 rollup here - so again AI carried the rollup
   const renamed2 = Array.from(
     renamed.reduce((acc, { name, minutesLost }) => {
       if (!acc.has(name)) {
@@ -759,13 +654,9 @@ async function getDelayData(year, months_, delay_codes) {
     }, new Map())
     .values()
   );
-    return renamed2;
-  }
+  return renamed2;
+}
 
-/**
- * most code here was generated with some tweaking
- * @param {SubwayVisualizer} map
- */
 function makeSelect(map) {
   const reloadMap = async () => {
     const highlightInfo = getHighlightInfo(
@@ -792,13 +683,16 @@ function makeSelect(map) {
     .attr("value", (d) => d)
     .property("selected", d => d === selectedYear);
 
-  select.on("change", function (event) {
+  select.on("change", function () {
     const selectedValue = d3.select(this).property("value");
     selectedYear = selectedValue;
     reloadMap().then(()=>{});
   });
 }
 
-makeVisualization().then((map) => {
-  makeSelect(map);
-});
+// --- Top Level Execution ---
+// Because this is an ES module, we can use top-level await!
+
+buildDOM(); 
+const map = await makeVisualization();
+makeSelect(map);
