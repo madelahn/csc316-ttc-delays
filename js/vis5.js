@@ -770,7 +770,7 @@ async function fetchCsvData() {
   };
 
   cachedCsv = await d3.csv(filePath, (d) => {
-    const dateObj = d["Date"].split("/");
+    const dateObj = d["Date"].replace(/-/g, "/").split("/");
     const timeObj = d["Time"].split(":");
     const prelimObject = {
       year: safeParseInt(dateObj[0]),
