@@ -35,15 +35,52 @@ let selectedStation = null;
  */
 function buildDOM() {
   const container = d3.select("#vis5-container");
+  container.html(""); // Clear in case of re-render
 
   const sectionText = container.append("div").attr("class", "section-text");
   sectionText.append("h2").text("Fundamental Issues");
   sectionText.append("p").text("Explore the root causes of subway delays across the network.");
   
-  // Create a dedicated container for the new controls
-  sectionText.append("div").attr("id", "vis5-controls").style("margin-top", "20px");
+  // Top level constraints (Year, Causes)
+  container.append("div").attr("id", "vis5-top-controls").style("margin-top", "20px").style("margin-bottom", "15px");
 
-  container.append("div").attr("id", "vis5").attr("class", "vis");
+  // Flex layout for side-by-side components
+  const mainLayout = container.append("div").style("display", "flex").style("flex-wrap", "wrap").style("gap", "20px");
+  
+  // Left Panel (Search, Sliders)
+  mainLayout.append("div").attr("id", "vis5-left-controls")
+    .style("flex", "1")
+    .style("min-width", "250px")
+    .style("display", "flex")
+    .style("flex-direction", "column")
+    .style("gap", "20px");
+  
+  // Right Panel (Map)
+  const rightPanel = mainLayout.append("div").style("flex", "3").style("min-width", "300px");
+  rightPanel.append("div").attr("id", "vis5").attr("class", "vis");
+
+  // Bottom Panel (Histograms)
+  container.append("div").attr("id", "vis5-histograms")
+    .style("display", "flex")
+    .style("flex-wrap", "wrap")
+    .style("gap", "20px")
+    .style("margin-top", "20px");
+
+  // Tooltip element (appended to body to avoid clipping)
+  if (d3.select("#vis5-tooltip").empty()) {
+    d3.select("body").append("div").attr("id", "vis5-tooltip")
+      .style("position", "absolute")
+      .style("opacity", 0)
+      .style("background", "white")
+      .style("color", "black")
+      .style("padding", "6px 10px")
+      .style("border", "1px solid #ccc")
+      .style("border-radius", "4px")
+      .style("pointer-events", "none")
+      .style("font-size", "12px")
+      .style("z-index", 1000)
+      .style("box-shadow", "0 2px 4px rgba(0,0,0,0.1)");
+  }
 }
 
 /**
@@ -64,15 +101,17 @@ const getHighlightInfo = (minutesLostData) => {
     .scaleLinear()
     .domain([lowest, middle, highest])
     .range(["yellow", "red", "darkred"])
-    .interpolate(d3.interpolateLab);
+    .interpolate(d3.interpolateLab)
+    .clamp(true); // CLIPPED: Prevents interpolation beyond darkred
   
-  const radiusScale = d3.scaleLinear().domain([lowest, highest]).range([3, 25]);
+  const radiusScale = d3.scaleLinear().domain([lowest, highest]).range([3, 25]).clamp(true);
   
   const highlightInfo = minutesLostData.map((mld) => {
     return {
       name: mld.name,
       color: colorScale(mld.minutesLost),
       radius: radiusScale(mld.minutesLost),
+      minutesLost: mld.minutesLost
     };
   });
   
@@ -96,6 +135,9 @@ class SubwayVisualizer {
     this.fontFamily = options.fontFamily || "sans-serif";
     this.backgroundColor = options.backgroundColor || "#f9f9f9";
     this.textColor = options.textColor || "black";
+    
+    this.delayLookup = new Map();
+    this.onStationClick = null;
 
     this.svg = this.container
       .append("svg")
@@ -122,6 +164,20 @@ class SubwayVisualizer {
 
     this.data = null;
     this.scales = { x: null, y: null };
+  }
+
+  showTooltip(e, stationName) {
+    const minutes = this.delayLookup.get(stationName) || 0;
+    d3.select("#vis5-tooltip")
+        .html(`<strong>${stationName}</strong><br/>${minutes} mins lost`)
+        .style("left", (e.pageX + 15) + "px")
+        .style("top", (e.pageY - 25) + "px")
+        .transition().duration(200)
+        .style("opacity", 1);
+  }
+
+  hideTooltip() {
+    d3.select("#vis5-tooltip").transition().duration(200).style("opacity", 0);
   }
 
   render(data) {
@@ -182,7 +238,11 @@ class SubwayVisualizer {
       .attr("r", this.dotRadius)
       .attr("fill", "white")
       .attr("stroke", (d) => `rgb(${d.lineColor.join(",")})`)
-      .attr("stroke-width", 2);
+      .attr("stroke-width", 2)
+      .style("cursor", "pointer")
+      .on("click", (e, d) => { if (this.onStationClick) this.onStationClick(d.station_name); })
+      .on("mouseover", (e, d) => this.showTooltip(e, d.station_name))
+      .on("mouseout", () => this.hideTooltip());
 
     const labelStations = allStations.filter((s) => s.name_location !== "-");
 
@@ -207,6 +267,7 @@ class SubwayVisualizer {
       .attr("font-size", "10px")
       .style("fill", this.textColor)
       .style("background-color", this.backgroundColor)
+      .style("pointer-events", "none") // Prevent labels from interrupting hovers
       .each((d, i, nodes) => this._positionText(d, nodes[i]));
   }
 
@@ -247,7 +308,7 @@ class SubwayVisualizer {
         .attr("x1", "0%").attr("y1", "0%")
         .attr("x2", "100%").attr("y2", "0%");
 
-    const middle = (min + max) * 0.75;
+    const middle = (min + max) * 0.5;
     const middlePercent = ((middle - min) / (max - min)) * 100;
 
     gradient.selectAll("stop")
@@ -296,13 +357,15 @@ class SubwayVisualizer {
     const baseColor = "rgba(255, 215, 0, 0.5)";
     const baseRadius = this.dotRadius * 4;
 
+    this.delayLookup.clear();
     const standardizedRequests = requests.map((req) => {
-      if (typeof req === "string") return { name: req, color: baseColor, radius: baseRadius };
-      return { name: req.name, color: req.color || baseColor, radius: req.radius || baseRadius };
+      if (typeof req === "string") return { name: req, color: baseColor, radius: baseRadius, minutesLost: 0 };
+      return { name: req.name, color: req.color || baseColor, radius: req.radius || baseRadius, minutesLost: req.minutesLost || 0 };
     });
 
     const targets = [];
     standardizedRequests.forEach((req) => {
+      this.delayLookup.set(req.name, req.minutesLost);
       let foundStation = null;
       for (const line of this.data.lines) {
         const s = line.stations.find((st) => st.station_name === req.name);
@@ -348,7 +411,7 @@ class SubwayVisualizer {
         selection.transition()
           .duration(1500)
           .ease(d3.easeCubicOut)
-          .attr("r", d => d.targetRadius + 25)
+          .attr("r", d => d.targetRadius + 50) // Larger pulse
           .style("opacity", 0)
           .transition()
           .duration(0)
@@ -402,10 +465,15 @@ class SubwayVisualizer {
             .attr("fill", (d) => d.fillColor),
         (exit) => exit.transition().duration(300).attr("r", 0).remove(),
       )
-      .attr("stroke", "none"); // Removed the white stroke so the black ring handles the outline
+      .attr("stroke", "none")
+      .style("cursor", "pointer")
+      .on("click", (e, d) => { if (this.onStationClick) this.onStationClick(d.station_name); })
+      .on("mouseover", (e, d) => this.showTooltip(e, d.station_name))
+      .on("mouseout", () => this.hideTooltip());
   }
 }
 
+// --- Data Layer Utilities ---
 const validYears = {
   2022: "ttc-subway-delay-data-2022.csv",
   2023: "ttc-subway-delay-data-2023.csv",
@@ -413,41 +481,47 @@ const validYears = {
   2025: "TTC Subway Delay Data since 2025.csv",
 };
 
-async function getDelayData() {
-  const stationAliases = [
-    { changeFrom: "bloor", changeTo: "bloor-yonge" },
-    { changeFrom: "yonge bd", changeTo: "bloor-yonge-bd" },
-    { changeFrom: "st george yus", changeTo: "st george" },
-    { changeFrom: "st george bd", changeTo: "st george-bd" },
-    { changeFrom: "spadina yus", changeTo: "spadina" },
-    { changeFrom: "spadina bd", changeTo: "spadina-bd" },
-    { changeFrom: "sheppard", changeTo: "sheppard-yonge" },
-    { changeFrom: "eglinton west", changeTo: "cedarvale" },
-    { changeFrom: "vaughan mc", changeTo: "vaughan metropolitan centre" },
-    { changeFrom: "dundas", changeTo: "tmu" },
-    { changeFrom: "sheppard-yonge", changeTo: "sheppard-yonge-sh" },
-    { changeFrom: "kennedy bd", changeTo: "kennedy" },
-    { changeFrom: "kennedy srt", changeTo: "kennedy-srt" },
-  ];
+const stationAliases = [
+  { changeFrom: "bloor", changeTo: "bloor-yonge" },
+  { changeFrom: "yonge bd", changeTo: "bloor-yonge-bd" },
+  { changeFrom: "st george yus", changeTo: "st george" },
+  { changeFrom: "st george bd", changeTo: "st george-bd" },
+  { changeFrom: "spadina yus", changeTo: "spadina" },
+  { changeFrom: "spadina bd", changeTo: "spadina-bd" },
+  { changeFrom: "sheppard", changeTo: "sheppard-yonge" },
+  { changeFrom: "eglinton west", changeTo: "cedarvale" },
+  { changeFrom: "vaughan mc", changeTo: "vaughan metropolitan centre" },
+  { changeFrom: "dundas", changeTo: "tmu" },
+  { changeFrom: "sheppard-yonge", changeTo: "sheppard-yonge-sh" },
+  { changeFrom: "kennedy bd", changeTo: "kennedy" },
+  { changeFrom: "kennedy srt", changeTo: "kennedy-srt" },
+];
 
-  const stripStation = (s) => s.replace(" station", "").replace("statio", "");
+const stripStation = (s) => s.replace(" station", "").replace("statio", "");
 
-  const renameStation = (s) => {
-    s = s.replace(/\s*\(.*/, "").trim();
-    s = s.replace("ctr", "centre");
-    for (const staa of stationAliases) {
-      if (s === staa.changeFrom) return staa.changeTo;
-    }
-    return s;
-  };
+const renameStation = (s) => {
+  s = s.replace(/\s*\(.*/, "").trim();
+  s = s.replace("ctr", "centre");
+  for (const staa of stationAliases) {
+    if (s === staa.changeFrom) return staa.changeTo;
+  }
+  return s;
+};
 
+// Data caching layer for unaggregated data
+let cachedYear = null;
+let cachedCsv = [];
+
+async function fetchCsvData() {
+  if (cachedYear === selectedYear) return cachedCsv;
+  
   const fileName = validYears[selectedYear];
-  if (fileName === undefined) { console.error("Invalid year name!"); return undefined; }
+  if (fileName === undefined) { console.error("Invalid year name!"); return []; }
   
   const filePath = `data/vis5_delays/${fileName}`;
   const safeParseInt = (s) => { try { return parseInt(s); } catch (e) { return undefined; } };
   
-  const csvContent = await d3.csv(filePath, (d) => {
+  cachedCsv = await d3.csv(filePath, (d) => {
     const dateObj = d["Date"].split("/");
     const timeObj = d["Time"].split(":");
     const prelimObject = {
@@ -468,6 +542,13 @@ async function getDelayData() {
     if (Object.values(prelimObject).some((v) => v === undefined || v === null)) return undefined;
     return prelimObject;
   });
+  
+  cachedYear = selectedYear;
+  return cachedCsv;
+}
+
+async function getDelayData() {
+  const csvContent = await fetchCsvData();
 
   const validCodes = new Set();
   selectedCauses.forEach(cause => {
@@ -475,7 +556,6 @@ async function getDelayData() {
       Object.keys(delayCodes[cause]).forEach(c => validCodes.add(c));
     }
   });
-  // console.log(selectedCauses);
 
   const filtered = csvContent.filter((d) => {
     const monthMatch = selectedMonth === 0 || d.month === selectedMonth;
@@ -523,11 +603,110 @@ async function getDelayData() {
   return renamed2;
 }
 
+async function updateHistograms() {
+    const container = d3.select("#vis5-histograms");
+    container.html(""); // Clear existing
+
+    if (!selectedStation) return;
+
+    const csvContent = await fetchCsvData();
+    
+    const validCodes = new Set();
+    selectedCauses.forEach(cause => {
+        if (delayCodes[cause]) Object.keys(delayCodes[cause]).forEach(c => validCodes.add(c));
+    });
+    
+    // Base filter for current station and valid causes
+    const stationFiltered = csvContent.filter(d => {
+        const sName = renameStation(stripStation(d.station.toLowerCase().trim()).trim()).trim();
+        return sName === selectedStation && validCodes.has(d.code);
+    });
+
+    const drawHistogram = (rollupData, title, minKey, maxKey, formatLabel) => {
+        const wrapper = container.append("div").style("flex", "1").style("min-width", "300px");
+        wrapper.append("h4").text(title).style("margin-top", "0").style("margin-bottom", "10px");
+        
+        const width = 400;
+        const height = 200;
+        const margin = { top: 10, right: 10, bottom: 30, left: 45 };
+
+        const svg = wrapper.append("svg")
+            .attr("viewBox", `0 0 ${width} ${height}`)
+            .style("width", "100%")
+            .style("height", "auto")
+            .style("background", "transparent");
+
+        const plotData = [];
+        for (let i = minKey; i <= maxKey; i++) {
+            plotData.push({ key: i, value: rollupData.get(i) || 0 });
+        }
+
+        const x = d3.scaleBand()
+            .domain(plotData.map(d => d.key))
+            .range([margin.left, width - margin.right])
+            .padding(0.1);
+
+        const y = d3.scaleLinear()
+            .domain([0, d3.max(plotData, d => d.value) || 1]) // Fallback to 1 if no delays
+            .range([height - margin.bottom, margin.top]);
+
+        svg.append("g")
+            .attr("fill", "darkred")
+            .selectAll("rect")
+            .data(plotData)
+            .join("rect")
+            .attr("x", d => x(d.key))
+            .attr("y", d => y(d.value))
+            .attr("height", d => y(0) - y(d.value))
+            .attr("width", x.bandwidth())
+            .append("title")
+            .text(d => `${d.value} mins lost`); // Standard tooltip
+
+        const xAxis = d3.axisBottom(x).tickFormat(formatLabel);
+        // Sparse ticks for hours to avoid overlap
+        if (plotData.length > 12) xAxis.tickValues(plotData.map(d => d.key).filter(k => k % 3 === 0)); 
+
+        svg.append("g")
+            .attr("transform", `translate(0,${height - margin.bottom})`)
+            .call(xAxis);
+
+        svg.append("g")
+            .attr("transform", `translate(${margin.left},0)`)
+            .call(d3.axisLeft(y).ticks(5).tickFormat(d => d + "m"));
+    };
+
+    // 1. Draw Monthly Delays Histogram (Applies hour filter, ignores month filter)
+    if (selectedMonth === 0) {
+        let monthData = stationFiltered;
+        if (selectedHour !== -1) {
+            monthData = monthData.filter(d => {
+                const startHour = d.hour + (d.minute / 60);
+                const endHour = startHour + (d.minDelay / 60);
+                return (startHour < selectedHour + 1) && (endHour >= selectedHour);
+            });
+        }
+        const monthRollup = d3.rollup(monthData, v => d3.sum(v, d => d.minDelay), d => d.month);
+        drawHistogram(monthRollup, `Monthly Delays: ${selectedStation}`, 1, 12, val => d3.timeFormat("%b")(new Date(2000, val - 1, 1)));
+    }
+
+    // 2. Draw Hourly Delays Histogram (Applies month filter, ignores hour filter)
+    if (selectedHour === -1) {
+        let hourData = stationFiltered;
+        if (selectedMonth !== 0) {
+            hourData = hourData.filter(d => d.month === selectedMonth);
+        }
+        const hourRollup = d3.rollup(hourData, v => d3.sum(v, d => d.minDelay), d => d.hour);
+        drawHistogram(hourRollup, `Hourly Delays: ${selectedStation}`, 0, 23, val => `${val.toString().padStart(2, '0')}:00`);
+    }
+}
+
 // --- Dynamic Control Builder ---
 function buildControls(map) {
-  const container = d3.select("#vis5-controls");
-  container.html(""); 
-  
+  const topContainer = d3.select("#vis5-top-controls");
+  const leftContainer = d3.select("#vis5-left-controls");
+  topContainer.html(""); 
+  leftContainer.html("");
+
   let rawDelayData = [];
 
   const updateMapAndList = async () => {
@@ -536,9 +715,18 @@ function buildControls(map) {
     map.highlightStations(highlights);
     map.drawLegend(colorScale, lowest, highest);
     updateStationSearchList(); 
+    updateHistograms();
   };
 
-  const topRow = container.append("div").style("display", "flex").style("justify-content", "space-between").style("flex-wrap", "wrap").style("margin-bottom", "15px");
+  map.onStationClick = (stationName) => {
+    selectedStation = selectedStation === stationName ? null : stationName;
+    const { highlights } = getHighlightInfo(rawDelayData);
+    map.highlightStations(highlights);
+    updateStationSearchList(); 
+    updateHistograms();
+  };
+
+  const topRow = topContainer.append("div").style("display", "flex").style("justify-content", "space-between").style("flex-wrap", "wrap").style("gap", "15px");
   
   // 1. Year Selector (Buttons)
   const yearOptions = Object.keys(validYears).sort((a, b) => a.localeCompare(b));
@@ -575,7 +763,7 @@ function buildControls(map) {
   });
 
   // 2. Cause Checkboxes
-  const causesDiv = topRow.append("div").style("display", "flex").style("gap", "15px").style("align-items", "center");
+  const causesDiv = topRow.append("div").style("display", "flex").style("gap", "15px").style("align-items", "center").style("flex-wrap", "wrap");
   Object.keys(delayCodes).forEach(causeStr => {
     const label = causesDiv.append("label").style("cursor", "pointer");
     label.append("input")
@@ -589,10 +777,8 @@ function buildControls(map) {
     label.append("span").text(" " + causeStr.replace(/\b\w/g, c => c.toUpperCase()));
   });
 
-  // 3. Sliders & Search Layout
-  const mainRow = container.append("div").style("display", "flex").style("gap", "20px");
-  const slidersDiv = mainRow.append("div").style("flex", "2").style("display", "flex").style("flex-direction", "column").style("gap", "15px");
-  const searchWrapper = mainRow.append("div").style("flex", "1").style("position", "relative");
+  // 3. Sliders & Search Layout (Left Panel)
+  const searchWrapper = leftContainer.append("div").style("position", "relative").style("z-index", "1001");
 
   // Helper for Sliders
   const createSlider = (parent, title, min, max, step, initialVal, formatLabel, tickInterval, onChange) => {
@@ -642,7 +828,7 @@ function buildControls(map) {
             .on("end", function() {
                 this.value = endVal;
                 stateDisplay.text(formatLabel(endVal));
-                onChange(endVal); // Updates map only per step for performance
+                onChange(endVal); 
                 if (input.property("playing")) animateSliderStep();
             });
     };
@@ -664,6 +850,8 @@ function buildControls(map) {
 
     return input;
   };
+
+  const slidersDiv = leftContainer.append("div").style("display", "flex").style("flex-direction", "column").style("gap", "20px");
 
   // Month Slider
   createSlider(slidersDiv, "Month", 0, 12, 1, selectedMonth, 
@@ -703,7 +891,7 @@ function buildControls(map) {
     .style("border", "1px solid #ccc")
     .style("border-top", "none")
     .style("border-radius", "0 0 4px 4px")
-    .style("z-index", "1000") // Guarantees dropdown doesn't push elements
+    .style("z-index", "1000")
     .style("box-shadow", "0 4px 6px rgba(0,0,0,0.1)")
     .style("padding", "10px")
     .style("box-sizing", "border-box")
@@ -729,7 +917,6 @@ function buildControls(map) {
   
   const resultsDiv = dropdownContainer.append("div").style("max-height", "150px").style("overflow-y", "auto");
 
-  // Prevent closing when interacting inside the dropdown
   dropdownContainer.on("click", (e) => e.stopPropagation());
 
   const updateStationSearchList = () => {
@@ -752,7 +939,8 @@ function buildControls(map) {
         const { highlights } = getHighlightInfo(rawDelayData);
         map.highlightStations(highlights);
         updateStationSearchList(); 
-        toggleDropdown(false); // Collapse on selection
+        toggleDropdown(false); 
+        updateHistograms();
       })
       .merge(items)
       .style("background-color", d => d.name === selectedStation ? "#e0e0e0" : "transparent")
@@ -803,6 +991,7 @@ async function makeVisualization() {
         map.layers.pulse.selectAll(".pulse-circle").data([]).exit().remove();
         map.layers.labels.selectAll(".station-label").data([]).exit().remove();
         map.layers.legend.selectAll("*").remove();
+        d3.select("#vis5-histograms").html("");
 
         setTimeout(() => {
           map.render(subwayData);
