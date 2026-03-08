@@ -44,6 +44,11 @@
             <br />But, as any regular TTC rider will tell you, the system is
             often plagued by delays and service interruptions.
           </p>
+          <p>
+            This project aims to analyze the reliability of the TTC, identify
+            patterns in delays, and provide insights into how commuters can
+            better navigate the system.
+          </p>
         </div>
         
       </section>
@@ -51,30 +56,23 @@
       <section id="vis1-section" class="vis-section" data-title="Seasonality">
         <div class="section-text">
           <h2>Does the Weather Determine Your Commute?</h2>
-          <p>
-            You may have noticed that some months feel worse than others. Winter months such as January and February, in particular, have historically been the worst offender when it comes to severe, disruptive delays. 
-          </p>
         </div>
         
-        <div id="controls" style="text-align: center; margin-bottom: 2rem; z-index: 10; position: relative;">
-            <label for="yearSelect"><strong>Select Year:</strong></label>
-            <select id="yearSelect" style="padding: 5px; font-size: 14px;">
-                <option value="2022">2022</option>
-                <option value="2023">2023</option>
-                <option value="2024">2024</option>
-                <option value="2025" selected>2025</option>
-            </select>
+        <div class="vis1-container">
+          <div id="controls" style="text-align: center; margin-bottom: 2rem; z-index: 10; position: relative;">
+              <label for="yearSelect"><strong>Select Year:</strong></label>
+              <select id="yearSelect" style="padding: 5px;">
+                  <option value="2022">2022</option>
+                  <option value="2023">2023</option>
+                  <option value="2024">2024</option>
+                  <option value="2025" selected>2025</option>
+              </select>
+          </div>
+          <div id="vis1" class="vis"></div>
         </div>
 
-        <div id="vis1" class="vis" style="margin-top: -2rem"></div>
-        
-        <div class="section-text">
-          <p>
-            While winter weather creates a massive spike in disruptions, our data reveals a consistent "summer plateau." Even in perfect weather conditions, the TTC experiences a steady baseline of unreliability. The takeaway? You must prepare for significant transit disruptions <strong>year-round</strong>, regardless of the forecast.
-          </p>
-        </div>
-        
       </section>
+
 
       <section id="vis2-section" class="vis-section" data-title="Time">
         <div class="section-text">
@@ -95,23 +93,6 @@
             Different parts of the TTC are more prone to delays than others, and delays can propagate across stations.
           </p>
         </div>
-      </section>
-
-      <section id="vis3-section" class="vis-section" data-title="Lines">
-        <div class="section-text">
-          <h2>Which Lines are the Worst?</h2>
-          <p>
-            The busiest line, Line 1 (coloured yellow), sees the most delays,
-            especially on the Yonge side.
-            <br />
-            Line 2 seems to suffer a bit less from delays, but the risk isn't
-            zero.
-            <br />
-            Line 4 does have the best service reliability, but the line is
-            incredibly short. Line 5 just opened and does not have any data yet.
-          </p>
-        </div>
-        <div id="vis3" class="vis"></div>
       </section>
 
       <section id="vis4-section" class="vis-section" data-title="Clusters">

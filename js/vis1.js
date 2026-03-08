@@ -60,6 +60,7 @@ const lineGenerator = d3.line()
 // Title
 const chartTitle = svg.append("text")
     .attr("x", width / 2)
+    .attr("class", "vis-title")
     .attr("y", -15)
     .attr("text-anchor", "middle")
     .attr("font-size", "16px")
