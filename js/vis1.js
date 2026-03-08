@@ -56,6 +56,7 @@ const chartTitle = svg.append("text")
     .attr("y", -15)
     .attr("text-anchor", "middle")
     .attr("font-size", "16px")
+    .attr("fill", "#f3f3f3")
     .attr("font-weight", "bold"); // Fixed font-width to font-weight
 
 // 3. Data Loading Function
