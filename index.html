@@ -48,40 +48,44 @@
 
       <section id="vis1-section" class="vis-section">
         <div class="section-text">
+          <h2>Does the Weather Determine Your Commute?</h2>
           <p>
-            You may have noticed that some months feel worse than others. This
-            Feburary has been especially bad when it comes to delays, which can
-            be very disruptive.
+            You may have noticed that some months feel worse than others. Winter months such as January and February, in particular, have historically been the worst offender when it comes to severe, disruptive delays. 
           </p>
         </div>
-        <div id="vis1" class="vis" style="margin-top: -4rem"></div>
+        
+        <div id="controls" style="text-align: center; margin-bottom: 1rem; z-index: 10; position: relative;">
+            <label for="yearSelect"><strong>Select Year:</strong></label>
+            <select id="yearSelect" style="padding: 5px; font-size: 14px;">
+                <option value="2022">2022</option>
+                <option value="2023">2023</option>
+                <option value="2024">2024</option>
+                <option value="2025" selected>2025</option>
+            </select>
+        </div>
+
+        <div id="vis1" class="vis" style="margin-top: -2rem"></div>
+        
         <div class="section-text">
           <p>
-            Feburary overall tends to be the month that is the most prone to
-            delays. When delays happen, they tend to last longer. However, all other months, 
-            including the summer, don't trail too far behind, so these months 
-            are not exempt from delays. So, prepare for significant disruptions, 
-            all year around, in all sorts
-            of weather conditions!
+            While winter weather creates a massive spike in disruptions, our data reveals a consistent "summer plateau." Even in perfect weather conditions, the TTC experiences a steady baseline of unreliability. The takeaway? You must prepare for significant transit disruptions <strong>year-round</strong>, regardless of the forecast.
           </p>
         </div>
+        
       </section>
 
       <section id="vis2-section" class="vis-section">
         <div class="section-text">
-          <h2>When Do Delays Happen?</h2>
+          <h2>The Afternoon Danger Zone</h2>
           <p>
-            As expected, rush hours are the most delay-prone times of the day. 
-            The TTC is most unreliable during the afternoon rush hour, with delays peaking 
-            between 4 to 6 PM. However, even during the morning rush hour, there is a significant 
-            risk of delays.
+            When do most delays happen? Contrary to popular belief, the morning rush isn't the primary culprit. The TTC is statistically most unreliable during the <strong>afternoon rush hour</strong>, with disruptions heavily peaking between 3:00 PM and 6:00 PM. While the morning commute still carries significant risk, navigating the afternoon "trap" requires the largest safety buffer.
           </p>
         </div>
         <div class="vis2-svg-wrapper">
           <div id="vis2" class="vis"></div>
         </div>
       </section>
-
+      
       <section class="vis-section">
         <div class="section-text">
           <p>
