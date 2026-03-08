@@ -3,34 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Toronto Transit Reliability Project</title>
+    <title>Title TBA</title>
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="/assets/img/favicon.ico" type="image/x-icon">
 </head>
 <body>
     <main>
-        <section id="vis4-section" class="vis-section">
-            <h2>Visualization 4 (NOVEL/INNOVATIVE)</h2>
-            <div> Total minutes of delays in 2022/2023/[✅ 2024]/2025. 
-                <br>
-                [ FILTER BY ]: cause, month. 
-                <br>
-                Scale: Yellow=0, Dark red~=2200 (visible color scale). 
-                <br>
-                ✅ Line 1 | ✅ Line 2 | ✅ Line 4 | ✅ Line 5
-                <br>
-                Note: blanks for line 5 since it just opened. TODO: add hovering functionality for circles. No plans to add Line 6 since it's slower than a bus. </div>
-            <div class="vis4-svg-wrapper">
-                <div id="vis4" class="vis"></div>
-            </div>
+
+        <section id="vis5-section" class="vis-section force-show">
+            <div id="vis5-container"></div>
         </section>
 
-        <section id="vis5-section" class="vis-section">
-            <h2>Visualization 5</h2>
-            <p>Solution</p>
-            <div id="vis5" class="vis"></div>
-        </section>
+
     </main>
 
     <nav class="navigation-controls">
@@ -57,6 +42,6 @@
 <script src="js/nav.js"></script>
 
 <script src="js/vis1.js"></script>
-<script src="js/vis5.js"></script>
+<script type="module" src="js/vis5.js"></script>
 </body>
 </html>
