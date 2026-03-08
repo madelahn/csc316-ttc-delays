@@ -1,95 +1,175 @@
-d3.csv("data/ttc-subway-delay-2025.csv").then(data => {
-    data.forEach(d => {
-        d.date = new Date(d.Date);
-        d.month = d.date.getMonth(); 
-        d.delay = +d["Min Delay"];
-    });
+// HELPED HEAVILY BY GEMINI 
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    // Below were inspired by Claude
-    const monthlyAvg = d3.rollup(data, 
-        v => d3.mean(v, d => d.delay), 
-        d => d.month
-    );
+// 1. Create the SVG Container
+const svg = d3.select("#vis1")
+    .append("svg")
+    .attr("width", width + margin.left + margin.right)
+    .attr("height", height + margin.top + margin.bottom)
+    .append("g")
+    .attr("transform", `translate(${margin.left},${margin.top})`);
 
-    const monthData = Array.from(monthlyAvg, ([month, avg]) => ({
-        month, avg
-    })).sort((a, b) => a.month - b.month);
-
-    drawVis1(monthData);
-});
-
-function drawVis1(data) {
-    const w = 500, h = 620;
-    const radius = Math.min(w, h) / 2 - 40;
-
-    const svg = d3.select("#vis1")
-        .append("svg")
-        .attr("width", w)
-        .attr("height", h)
-        .append("g")
-        .attr("transform", `translate(${w/2},${h/2})`);
-
-    const monthNames = ["January","February","March","April","May","June",
-                        "July","August","September","October","November","December"];
-
-    // Equal slices (one per month)
-    const pie = d3.pie()
-        .value(1)           // equal-sized slices
-        .sort(null)         // keep month order
-        .startAngle(-Math.PI / 2)  // start at top
-        .endAngle(3 * Math.PI / 2);
-
-    const arc = d3.arc()
-        .innerRadius(0)
-        .outerRadius(radius);
-
-    // Heatmap color scale
-    const extent = d3.extent(data, d => d.avg);
-    const color = d3.scaleLinear()
-        .domain([extent[0], (extent[0] + extent[1]) / 2, extent[1]])
-        .range(["#ff9d4c", "#ef6548", "#ce2900"]); 
-
-    const arcs = pie(data);
+// 2. Initialize Scales and Axes Groups
+const xScale = d3.scaleBand()
+    .domain(monthNames)
+    .range([0, width])
+    .padding(0.2);
 
 
-    svg.selectAll("path")
-        .data(arcs)
-        .join("path")
-        .attr("d", arc)
-        .attr("fill", d => color(d.data.avg))
-        .attr("stroke", "#ffffff")
-        .attr("stroke-width", 1.5);
+const globalMax = 950; 
 
-    // Labels (month name + avg), helped by Claude
-    svg.selectAll("text")
-        .data(arcs)
-        .join("text")
-        .attr("transform", d => {
-            const [x, y] = arc.centroid(d);
-            // Push labels outward
-            const factor = 1.6;
-            return `translate(${x * factor},${y * factor})`;
-        })
-        .attr("text-anchor", "middle")
-        .each(function(d) {
-            const el = d3.select(this);
-            el.append("tspan")
-                .attr("x", 0)
-                .attr("font-weight", "bold")
-                .text(monthNames[d.data.month]);
-            el.append("tspan")
-                .attr("x", 0)
-                .attr("dy", "1.2em")
-                .attr("font-size", "11px")
-                .text(d.data.avg.toFixed(2) + " mins");
+const yScale = d3.scaleLinear()
+    .range([height, 0])
+    .domain([0, globalMax]);
+
+const xAxisGroup = svg.append("g")
+    .attr("transform", `translate(0,${height})`)
+    .call(d3.axisBottom(xScale));
+
+// Y-Axis Title
+svg.append("text")
+    .attr("transform", "rotate(-90)")
+    .attr("y", -margin.left + 15) // Pushes it left into the margin
+    .attr("x", -(height / 2))     // Centers it vertically
+    .attr("text-anchor", "middle")
+    .attr("font-size", "12px")
+    .attr("font-weight", "bold")
+    .attr("fill", "#f3f3f3")
+    .text("Number of Delays"); // Updated text
+
+const yAxisGroup = svg.append("g");
+
+// Group to hold the bars, line, and text labels
+const barsGroup = svg.append("g");
+const lineGroup = svg.append("g"); 
+const labelsGroup = svg.append("g");
+
+// Line generator now points to 'd.count'
+const lineGenerator = d3.line()
+    .x(d => xScale(d.monthName) + xScale.bandwidth() / 2) // Center of the bar
+    .y(d => yScale(d.count))                              // Top of the bar
+    .curve(d3.curveLinear);
+
+// Title
+const chartTitle = svg.append("text")
+    .attr("x", width / 2)
+    .attr("y", -15)
+    .attr("text-anchor", "middle")
+    .attr("font-size", "16px")
+    .attr("fill", "#f3f3f3")
+    .attr("font-weight", "bold"); // Fixed font-width to font-weight
+
+// 3. Data Loading Function
+function loadData(year) {
+    d3.csv(`data/ttc-subway-delay-${year}.csv`).then(data => {
+        
+        const validDelays = [];
+        data.forEach(d => {
+            const minDelay = +d["Min Delay"];
+            if (minDelay > 0) { // Filter out 0-minute delays
+                const dateObj = new Date(d.Date);
+                validDelays.push({
+                    month: dateObj.getMonth(),
+                    delay: minDelay
+                });
+            }
         });
 
+        // Group by month and COUNT incidents (v.length)
+        const monthlyCounts = d3.rollup(validDelays, 
+            v => v.length, 
+            d => d.month
+        );
 
-    svg.append("text")
-        .attr("y", radius + 60)       
-        .attr("text-anchor", "middle")
-        .attr("font-size", "14px")
-        .attr("fill", "#ffffff")
-        .text("Based on 2025 TTC Subway Delay Data");
-        
+        // Map into an array, ensuring all 12 months exist
+        const monthData = d3.range(12).map(month => ({
+            month: month,
+            monthName: monthNames[month],
+            count: monthlyCounts.get(month) || 0 // Default to 0 if no data
+        }));
+
+        updateChart(monthData, year);
+    });
 }
+
+// 4. The Update Pattern
+function updateChart(data, year) {
+
+    // Animate the Y-Axis
+    yAxisGroup.transition().duration(750).call(d3.axisLeft(yScale));
+
+    const colorScale = d3.scaleLinear()
+        .domain([0, globalMax / 2, globalMax])
+        .range(["#ff9d4c", "#ef6548", "#ce2900"]);
+
+    // Data Join for Rectangles (Bars)
+    barsGroup.selectAll("rect")
+        .data(data, d => d.month)
+        .join(
+            enter => enter.append("rect")
+                .attr("x", d => xScale(d.monthName))
+                .attr("y", height) 
+                .attr("width", xScale.bandwidth())
+                .attr("height", 0)
+                .attr("fill", d => colorScale(d.count))
+                .call(enter => enter.transition().duration(750)
+                    .attr("y", d => yScale(d.count))
+                    .attr("height", d => height - yScale(d.count))),
+            update => update
+                .call(update => update.transition().duration(750)
+                    .attr("y", d => yScale(d.count))
+                    .attr("height", d => height - yScale(d.count))
+                    .attr("fill", d => colorScale(d.count))),
+            exit => exit.remove()
+        );
+
+    // Data Join for the Trend Line
+    lineGroup.selectAll(".trend-line")
+        .data([data]) 
+        .join(
+            enter => enter.append("path")
+                .attr("class", "trend-line")
+                .attr("fill", "none")
+                .attr("stroke", "#f8c300") 
+                .attr("stroke-width", 2.5)
+                .attr("d", lineGenerator)
+                .attr("opacity", 0) 
+                .call(enter => enter.transition().duration(750)
+                    .attr("opacity", 1)), 
+            update => update
+                .call(update => update.transition().duration(750)
+                    .attr("d", lineGenerator)), 
+            exit => exit.remove()
+        );
+
+    // Data Join for Text Labels (Numbers on top of bars)
+    labelsGroup.selectAll("text")
+        .data(data, d => d.month)
+        .join(
+            enter => enter.append("text")
+                .attr("x", d => xScale(d.monthName) + xScale.bandwidth() / 2)
+                .attr("y", height)
+                .attr("text-anchor", "middle")
+                .attr("font-size", "11px")
+                .attr("fill", "#f3f3f3") // Changed to match your Y-axis title color
+                .text(d => d.count > 0 ? d.count : "") // Integer instead of decimals
+                .call(enter => enter.transition().duration(750)
+                    .attr("y", d => yScale(d.count) - 5)),
+            update => update
+                .call(update => update.transition().duration(750)
+                    .text(d => d.count > 0 ? d.count : "")
+                    .attr("y", d => yScale(d.count) - 5)),
+            exit => exit.remove()
+        );
+
+    // Update Title
+    chartTitle.text(`Total Subway Disruptions in ${year}`);
+}
+
+// 5. Event Listener for Dropdown
+d3.select("#yearSelect").on("change", function() {
+    loadData(this.value);
+});
+
+// 6. Initial Load
+loadData("2025");
