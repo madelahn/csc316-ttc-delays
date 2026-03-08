@@ -32,4 +32,8 @@ function triggerVisAnimation(sectionIndex) {
     if (section.id === 'intro') {
         initRailAnimation();
     }
+
+    if (section.id === 'vis1-section') {
+        initVis1();
+    }
 }
