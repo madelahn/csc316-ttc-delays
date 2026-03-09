@@ -19,3 +19,21 @@ function createSvg(selector) {
 //     drawVis4(data);
 //     drawVis5(data);
 // });
+
+const animationsPlayed = new Set();
+
+function triggerVisAnimation(sectionIndex) {
+    if (animationsPlayed.has(sectionIndex)) return;
+    animationsPlayed.add(sectionIndex);
+
+    const section = document.querySelectorAll('.vis-section')[sectionIndex];
+    if (!section) return;
+
+    if (section.id === 'intro') {
+        initRailAnimation();
+    }
+
+    if (section.id === 'vis1-section') {
+        initVis1();
+    }
+}

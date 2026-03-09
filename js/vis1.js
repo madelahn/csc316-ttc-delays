@@ -1,5 +1,12 @@
-// HELPED HEAVILY BY GEMINI 
+// HELPED HEAVILY BY GEMINI
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Read shared colour palette from CSS variables
+const vis1Style = getComputedStyle(document.documentElement);
+const vis1Color = vis1Style.getPropertyValue('--vis1').trim(); // low counts
+const vis1Color2 = vis1Style.getPropertyValue('--vis2').trim(); // mid counts
+const vis1Color3 = vis1Style.getPropertyValue('--vis3').trim(); // trend line
+const vis1Color4 = vis1Style.getPropertyValue('--vis4').trim(); // high counts
 
 // 1. Create the SVG Container
 const svg = d3.select("#vis1")
@@ -53,6 +60,7 @@ const lineGenerator = d3.line()
 // Title
 const chartTitle = svg.append("text")
     .attr("x", width / 2)
+    .attr("class", "vis-title")
     .attr("y", -15)
     .attr("text-anchor", "middle")
     .attr("font-size", "16px")
@@ -100,7 +108,7 @@ function updateChart(data, year) {
 
     const colorScale = d3.scaleLinear()
         .domain([0, globalMax / 2, globalMax])
-        .range(["#ff9d4c", "#ef6548", "#ce2900"]);
+        .range([vis1Color, vis1Color2, vis1Color4]);
 
     // Data Join for Rectangles (Bars)
     barsGroup.selectAll("rect")
@@ -130,7 +138,7 @@ function updateChart(data, year) {
             enter => enter.append("path")
                 .attr("class", "trend-line")
                 .attr("fill", "none")
-                .attr("stroke", "#f8c300") 
+                .attr("stroke", vis1Color3)
                 .attr("stroke-width", 2.5)
                 .attr("d", lineGenerator)
                 .attr("opacity", 0) 
@@ -171,5 +179,12 @@ d3.select("#yearSelect").on("change", function() {
     loadData(this.value);
 });
 
-// 6. Initial Load
-loadData("2025");
+// 6. Initial Load — called by nav when this section becomes active
+function initVis1() {
+    setTimeout(() => loadData("2025"), 400);
+}
+
+// If vis1-section is already the active section when this script loads, initialize now
+if (document.getElementById('vis1-section')?.classList.contains('active')) {
+    initVis1();
+}
