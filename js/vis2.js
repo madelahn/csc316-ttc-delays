@@ -486,20 +486,25 @@ class NightingaleTimeVis {
 
       const arc = d3_vis2.arc()
         .innerRadius(innerRadius)
-        .outerRadius(petalR)
         .startAngle(start)
         .endAngle(end);
 
       const path = this.petalG.append('path')
         .attr('id', id)
-        .attr('d', arc())
+        .attr('d', arc.outerRadius(innerRadius)())
         .attr('fill', color)
         .attr('stroke', '#111')
         .attr('stroke-width', 1.2)
         .attr('opacity', 0);
 
-      // Entrance animation
-      path.transition().duration(400).attr('opacity', h === upToHour ? 0.92 : 0.82);
+      // Entrance animation — bar extends outward from inner ring + fade in
+      path.transition().duration(450)
+        .ease(d3_vis2.easeBackOut.overshoot(0.6))
+        .attr('opacity', h === upToHour ? 0.92 : 0.82)
+        .attrTween('d', () => {
+          const rInterp = d3_vis2.interpolateNumber(innerRadius, petalR);
+          return t => arc.outerRadius(rInterp(t))();
+        });
 
       // Tooltip
       path.style('cursor', 'pointer')
