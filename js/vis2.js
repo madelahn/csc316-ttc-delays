@@ -114,7 +114,10 @@ class NightingaleTimeVis {
     }
 
     // ── Clock hand ───────────────────────────────────────────────────────────
-    this.handG = clockG.append('g').attr('class', 'hand');
+    this.handG = clockG.append('g').attr('class', 'hand')
+      .style('transform-origin', '0px 0px')
+      .style('transform', 'rotate(0deg)')
+      .style('transition', 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)');
     this.handLine = this.handG.append('line')
       .attr('x1', 0).attr('y1', 0)
       .attr('x2', 0).attr('y2', -(config.clockRadius - 5))
@@ -331,7 +334,7 @@ class NightingaleTimeVis {
     this.scrubber.on('input', () => {
       const val = +this.scrubber.property('value');
       this.pause();
-      this.seekTo(val);
+      this.seekTo(val, false); // instant when scrubbing
     });
 
     this.speedSelect.on('change', () => {
@@ -419,7 +422,7 @@ class NightingaleTimeVis {
     this.seekTo(0);
   }
 
-  seekTo(frame) {
+  seekTo(frame, animated = true) {
     frame = Math.max(0, Math.min(frame, this.totalFrames - 1));
 
     const prevFrame = this.frameIdx;
@@ -443,12 +446,12 @@ class NightingaleTimeVis {
       this.clearPetals();
       this.centerTime.text('00:00');
       this.centerLabel.text('press play');
-      this.updateHand(0);
+      this.updateHand(0, false);
     } else {
       const drawnUpTo = Math.min(frame - 1, 23);
       this.renderPetalsUpTo(drawnUpTo);
-      const handHour = frame >= 24 ? 24 : frame; // 24 = full circle back to top
-      this.updateHand(handHour % 24 === 0 && frame === 24 ? 0 : frame);
+      const handHour = frame >= 24 ? 0 : frame;
+      this.updateHand(handHour, animated);
       this.centerTime.text(`${String(Math.min(frame, 23)).padStart(2, '0')}:00`);
       this.centerLabel.text(`${this.hourCounts[drawnUpTo]} delays`);
     }
@@ -511,11 +514,12 @@ class NightingaleTimeVis {
     }
   }
 
-  updateHand(hour) {
-    // Rotate the whole hand group — line always points straight up (y=-r),
-    // so the linearGradient bounding box is never degenerate.
-    const deg = (hour / 24) * 360; // 0h=0°, 6h=90°, 12h=180°, etc.
-    this.handG.attr('transform', `rotate(${deg})`);
+  updateHand(hour, animated = true) {
+    const deg = (hour / 24) * 360;
+    const duration = animated ? Math.max(200, (1000 / this.fps) * 0.9) : 0;
+    this.handG
+      .style('transition', `transform ${duration}ms cubic-bezier(0.4, 0, 0.2, 1)`)
+      .style('transform', `rotate(${deg}deg)`);
     this.handLine.attr('opacity', 1);
     this.handDot.attr('opacity', 1);
   }
