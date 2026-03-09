@@ -244,7 +244,7 @@ class NightingaleTimeVis {
       .style('left', '0')
       .style('height', '4px')
       .style('width', '0%')
-      .style('background', '#FF6B9D')
+      .style('background', '#f8c300')
       .style('border-radius', '2px')
       .style('pointer-events', 'none');
 
@@ -255,8 +255,8 @@ class NightingaleTimeVis {
       .style('transform', 'translateX(-50%)')
       .style('width', '14px').style('height', '14px')
       .style('border-radius', '50%')
-      .style('background', '#FF6B9D')
-      .style('box-shadow', '0 0 6px rgba(255,107,157,0.8)')
+      .style('background', '#f8c300')
+      .style('box-shadow', '0 0 6px rgb(189, 192, 0)')
       .style('cursor', 'grab')
       .style('pointer-events', 'none');
 
@@ -588,10 +588,28 @@ async function initTimeDelayVis() {
       document.head.appendChild(link);
     }
 
-    const data = await d3_vis2.csv('data/ttc-subway-delay-2025.csv');
+    
 
     const visualizer = new NightingaleTimeVis('#vis2', clockConfig);
 
+    // 2. Helper function to fetch data and push it into your class
+    async function loadYearData(year) {
+      try {
+        const data = await d3_vis2.csv(`data/ttc-subway-delay-${year}.csv`);
+        visualizer.init(data); // Your class perfectly handles the reset!
+      } catch (err) {
+        console.error(`Error loading data for ${year}:`, err);
+      }
+    }
+
+    // 3. Hook up the HTML Dropdown
+    const dropdown = document.querySelector('#yearSelectVis2');
+    if (dropdown) {
+      dropdown.addEventListener('change', (e) => {
+        loadYearData(e.target.value);
+      });
+    }
+    
     const vis2Section = document.querySelector('#vis2-section');
     if (!vis2Section) { console.error('vis2-section not found'); return; }
 
