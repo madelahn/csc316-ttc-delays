@@ -1,425 +1,601 @@
 /*
     TTC Delay Time-of-Day Visualization
-    Shows when delays occur throughout the day using circular clock charts
+    Animated Nightingale Rose Chart — clock sweeps from 0:00 → 23:59
+    with YouTube-style playback controls
 */
-
-// Check if D3 is loaded
-if (typeof window.d3 === 'undefined') {
-  console.error('D3 is not loaded! Make sure d3.v7.min.js is included before this script.');
-} else {
-  console.log('D3 is loaded:', window.d3.version);
-}
 
 const d3_vis2 = window.d3;
 
-// Configuration
 const clockConfig = {
-  width: 1400,
-  height: 700,
-  padding: 100,
-  clockRadius: 250,
-  innerRadius: 60,
+  width: 900,
+  height: 680,
+  clockRadius: 260,
+  innerRadius: 48,
   amColor: '#FF6B9D',
   pmColor: '#4ECDC4',
-  colors: {
-    '800+': '#E63946',
-    '400-799': '#F77F00',
-    '200-399': '#FCBF49',
-    '100-199': '#EAE2B7',
-    '50-99': '#90BE6D',
-    '0-49': '#577590'
-  }
 };
 
-class TimeDelayVisualizer {
+class NightingaleTimeVis {
   constructor(containerId, config) {
-    console.log('TimeDelayVisualizer constructor called with:', containerId);
-    this.container = d3_vis2.select(containerId);
-    console.log('Container selected:', this.container.node());
-
-    if (this.container.empty()) {
-      console.error('Container not found!');
-      return;
-    }
-
     this.config = config;
+    this.hourCounts = new Array(24).fill(0);
+    this.maxCount = 1;
+    this.currentHour = -1;   // which hour hand is pointing at
+    this.isPlaying = false;
+    this.animTimer = null;
+    this.totalFrames = 25;    // frame 0=empty hand at 0h, frames 1-24 = petals 0-23
+    this.fps = 1.5;   // hours per second
+    this.frameIdx = 0;     // 0-based playback frame
 
-    this.svg = this.container
-      .append('svg')
-      .attr('viewBox', `0 0 ${config.width} ${config.height}`)
-      .attr('width', config.width)
-      .attr('height', config.height)
-      .style('transform', 'scale(0.9)')
-      .style('transform-origin', 'top center')
+    const container = d3_vis2.select(containerId);
+    if (container.empty()) return;
+
+    // ── Wrapper ──────────────────────────────────────────────────────────────
+    const wrapper = container.append('div')
+      .attr('class', 'nightingale-wrapper')
+      .style('display', 'flex')
+      .style('flex-direction', 'column')
+      .style('align-items', 'center')
+      .style('gap', '0')
+      .style('width', '100%')
+      .style('position', 'relative');
+
+    // ── SVG ──────────────────────────────────────────────────────────────────
+    const W = config.width, H = config.height;
+    this.svg = wrapper.append('svg')
+      .attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('width', W)
+      .attr('height', H)
       .style('display', 'block')
-      .style('margin', '3rem auto');
+      .style('overflow', 'visible')
+      .style('position', 'relative')
+      .style('z-index', '1');
 
-    console.log('SVG created:', this.svg.node());
+    const cx = W / 2, cy = H / 2 + 10;
+    this.cx = cx; this.cy = cy;
 
-    this.amGroup = this.svg.append('g')
-      .attr('class', 'am-clock')
-      .attr('transform', `translate(${config.width * 0.3}, ${config.height * 0.5})`);
+    // defs – glow filter
+    const defs = this.svg.append('defs');
+    const glow = defs.append('filter').attr('id', 'glow');
+    glow.append('feGaussianBlur').attr('stdDeviation', '4').attr('result', 'blur');
+    const merge = glow.append('feMerge');
+    merge.append('feMergeNode').attr('in', 'blur');
+    merge.append('feMergeNode').attr('in', 'SourceGraphic');
 
-    this.pmGroup = this.svg.append('g')
-      .attr('class', 'pm-clock')
-      .attr('transform', `translate(${config.width * 0.7}, ${config.height * 0.5})`);
+    // gradient for the hand — simple solid color, gradients don't work reliably on rotating lines
 
-    this.legendGroup = this.svg.append('g')
-      .attr('class', 'legend')
-      .attr('transform', `translate(${config.width * 0.5}, ${config.height - 20})`);
 
-    console.log('Groups created - AM:', this.amGroup.node(), 'PM:', this.pmGroup.node(), 'Legend:', this.legendGroup.node());
-  }
+    // ── Clock face ───────────────────────────────────────────────────────────
+    const clockG = this.svg.append('g').attr('transform', `translate(${cx},${cy})`);
+    this.clockG = clockG;
 
-  processData(rawData) {
-    console.log('Processing data, raw data length:', rawData.length);
-    console.log('First 3 rows:', rawData.slice(0, 3));
-
-    // Count delays per hour
-    const hourCounts = new Array(24).fill(0);
-
-    rawData.forEach((d, index) => {
-      if (d && d.Time) {
-        const timeParts = d.Time.split(':');
-        const hour = parseInt(timeParts[0]);
-        if (!isNaN(hour) && hour >= 0 && hour < 24) {
-          hourCounts[hour]++;
-        }
-      } else if (index < 5) {
-        console.log('Row', index, 'missing Time field:', d);
-      }
+    // subtle rings
+    [0.33, 0.66, 1].forEach(t => {
+      clockG.append('circle')
+        .attr('r', config.innerRadius + (config.clockRadius - config.innerRadius) * t)
+        .attr('fill', 'none')
+        .attr('stroke', 'rgba(255,255,255,0.07)')
+        .attr('stroke-width', 1);
     });
 
-    console.log('Processed hour counts:', hourCounts);
-    return hourCounts;
-  }
+    // inner circle background
+    clockG.append('circle')
+      .attr('r', config.innerRadius)
+      .attr('fill', '#111')
+      .attr('stroke', 'rgba(255,255,255,0.15)')
+      .attr('stroke-width', 1.5);
 
-  getColorForCount(count) {
-    // Use a continuous color scale instead of buckets
-    const maxCount = this.maxCount || 1500;
+    // ── 24 petal placeholders ────────────────────────────────────────────────
+    this.petalG = clockG.append('g').attr('class', 'petals');
 
-    // Create a smooth gradient from cool to hot colors
-    const colorScale = d3_vis2.scaleSequential()
-      .domain([0, maxCount])
-      .interpolator(d3_vis2.interpolateYlOrRd);
+    // ── Hour tick marks & labels ─────────────────────────────────────────────
+    const tickG = clockG.append('g').attr('class', 'ticks');
+    for (let h = 0; h < 24; h++) {
+      const angle = this.hourToAngle(h);
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const r1 = config.clockRadius + 6, r2 = config.clockRadius + 14;
+      tickG.append('line')
+        .attr('x1', cos * r1).attr('y1', sin * r1)
+        .attr('x2', cos * r2).attr('y2', sin * r2)
+        .attr('stroke', 'rgba(255,255,255,0.25)')
+        .attr('stroke-width', h % 6 === 0 ? 2 : 1);
 
-    return colorScale(count);
-  }
-
-  drawClock(group, startHour, endHour, hourCounts, label, baseColor) {
-    console.log(`Drawing clock: ${label}, startHour: ${startHour}, endHour: ${endHour}`);
-    const radius = this.config.clockRadius;
-    const innerRadius = this.config.innerRadius;
-
-    // Draw clock circle
-    const outerCircle = group.append('circle')
-      .attr('cx', 0)
-      .attr('cy', 0)
-      .attr('r', radius)
-      .attr('fill', 'none')
-      .attr('stroke', '#ddd')
-      .attr('stroke-width', 2);
-    console.log('Outer circle created:', outerCircle.node());
-
-    // Draw inner circle
-    const innerCircle = group.append('circle')
-      .attr('cx', 0)
-      .attr('cy', 0)
-      .attr('r', innerRadius)
-      .attr('fill', 'none')
-      .attr('stroke', '#ddd')
-      .attr('stroke-width', 2);
-    console.log('Inner circle created:', innerCircle.node());
-
-    // Draw hour segments
-    const hourSegments = [];
-    for (let i = 0; i < 12; i++) {
-      const hour = startHour + i;
-      const count = hourCounts[hour];
-
-      const startAngle = (i * 30 - 90) * Math.PI / 180;
-      const endAngle = ((i + 1) * 30 - 90) * Math.PI / 180;
-
-      hourSegments.push({
-        hour: hour,
-        displayHour: (hour % 12) || 12,
-        count: count,
-        startAngle: startAngle,
-        endAngle: endAngle,
-        color: this.getColorForCount(count)
-      });
+      if (h % 3 === 0) {
+        const lr = config.clockRadius + 30;
+        tickG.append('text')
+          .attr('x', cos * lr).attr('y', sin * lr)
+          .attr('text-anchor', 'middle')
+          .attr('dominant-baseline', 'middle')
+          .attr('font-size', '12px')
+          .attr('font-family', "'DM Mono', monospace")
+          .attr('fill', 'rgba(255,255,255,0.45)')
+          .text(h === 0 ? '0h' : `${h}h`);
+      }
     }
 
-    console.log(`${label} hour segments:`, hourSegments);
+    // ── Clock hand ───────────────────────────────────────────────────────────
+    this.handG = clockG.append('g').attr('class', 'hand');
+    this.handLine = this.handG.append('line')
+      .attr('x1', 0).attr('y1', 0)
+      .attr('x2', 0).attr('y2', -(config.clockRadius - 5))
+      .attr('stroke', 'rgba(255,255,255,0.9)')
+      .attr('stroke-width', 2.5)
+      .attr('stroke-linecap', 'round')
+      .attr('opacity', 0);
 
-    // Draw arc segments
-    const arc = d3_vis2.arc()
-      .innerRadius(innerRadius)
-      .outerRadius(radius);
+    this.handDot = this.handG.append('circle')
+      .attr('r', 5).attr('cx', 0).attr('cy', 0)
+      .attr('fill', '#fff')
+      .attr('opacity', 0);
 
-    const segments = group.selectAll('.hour-segment')
-      .data(hourSegments)
-      .join('path')
-      .attr('class', 'hour-segment')
-      .attr('d', d => {
-        const path = arc({
-          startAngle: d.startAngle,
-          endAngle: d.endAngle
-        });
-        return path;
-      })
-      .attr('fill', d => d.color)
-      .attr('stroke', '#fff')
-      .attr('stroke-width', 2)
-      .style('opacity', 0.8)
+    // ── Center time display ──────────────────────────────────────────────────
+    this.centerTime = clockG.append('text')
+      .attr('x', 0).attr('y', -6)
+      .attr('text-anchor', 'middle')
+      .attr('font-size', '22px')
+      .attr('font-family', "'DM Mono', monospace")
+      .attr('font-weight', '700')
+      .attr('fill', '#fff')
+      .attr('letter-spacing', '2px')
+      .text('--:--');
+
+    this.centerLabel = clockG.append('text')
+      .attr('x', 0).attr('y', 16)
+      .attr('text-anchor', 'middle')
+      .attr('font-size', '10px')
+      .attr('font-family', "'DM Mono', monospace")
+      .attr('fill', 'rgba(255,255,255,0.4)')
+      .attr('letter-spacing', '1px')
+      .text('DELAYS');
+
+    // ── Legend (AM / PM colour chips) ────────────────────────────────────────
+    const legendG = this.svg.append('g')
+      .attr('transform', `translate(${W - 175}, 30)`);
+
+    const legendItems = [
+      { label: 'AM  (0h – 11h)', color: config.amColor },
+      { label: 'PM  (12h – 23h)', color: config.pmColor },
+    ];
+    legendItems.forEach((item, i) => {
+      legendG.append('rect')
+        .attr('x', 0).attr('y', i * 26)
+        .attr('width', 14).attr('height', 14).attr('rx', 3)
+        .attr('fill', item.color).attr('opacity', 0.85);
+      legendG.append('text')
+        .attr('x', 22).attr('y', i * 26 + 11)
+        .attr('font-size', '12px')
+        .attr('font-family', "'DM Mono', monospace")
+        .attr('fill', 'rgba(255,255,255,0.6)')
+        .text(item.label);
+    });
+
+    // colour-scale legend
+    const scaleG = this.svg.append('g').attr('transform', `translate(${W / 2 - 160}, ${H - 38})`);
+    const scaleW = 320, scaleH = 12;
+    const scaleDefs = this.svg.select('defs');
+    const barGrad = scaleDefs.append('linearGradient').attr('id', 'barGrad')
+      .attr('x1', '0%').attr('x2', '100%').attr('y1', '0%').attr('y2', '0%');
+    ['#577590', '#90BE6D', '#FCBF49', '#F77F00', '#E63946'].forEach((c, i, a) => {
+      barGrad.append('stop').attr('offset', `${(i / (a.length - 1)) * 100}%`).attr('stop-color', c);
+    });
+    scaleG.append('rect').attr('width', scaleW).attr('height', scaleH).attr('rx', 4)
+      .attr('fill', 'url(#barGrad)').attr('opacity', 0.75);
+    scaleG.append('text').attr('x', 0).attr('y', scaleH + 14).attr('font-size', '10px')
+      .attr('font-family', "'DM Mono', monospace").attr('fill', 'rgba(255,255,255,0.4)').text('0 delays');
+    this.maxLabel = scaleG.append('text').attr('x', scaleW).attr('y', scaleH + 14)
+      .attr('font-size', '10px').attr('text-anchor', 'end')
+      .attr('font-family', "'DM Mono', monospace").attr('fill', 'rgba(255,255,255,0.4)').text('…');
+    scaleG.append('text').attr('x', scaleW / 2).attr('y', scaleH + 14).attr('text-anchor', 'middle')
+      .attr('font-size', '10px')
+      .attr('font-family', "'DM Mono', monospace").attr('fill', 'rgba(255,255,255,0.4)').text('Delay frequency');
+
+    // ── Playback controls ────────────────────────────────────────────────────
+    const controlsDiv = wrapper.append('div')
+      .attr('class', 'yt-controls')
+      .style('width', `${W}px`)
+      .style('background', '#181818')
+      .style('border-radius', '0 0 12px 12px')
+      .style('padding', '10px 18px 14px')
+      .style('box-sizing', 'border-box')
+      .style('display', 'flex')
+      .style('flex-direction', 'column')
+      .style('gap', '8px')
+      .style('position', 'relative')
+      .style('z-index', '20')
+      .style('pointer-events', 'auto');
+
+    // Progress bar row
+    const progressRow = controlsDiv.append('div')
+      .style('display', 'flex')
+      .style('align-items', 'center')
+      .style('gap', '10px');
+
+    this.timeDisplay = progressRow.append('span')
+      .style('font-family', "'DM Mono', monospace")
+      .style('font-size', '13px')
+      .style('color', '#ccc')
+      .style('min-width', '44px')
+      .text('0:00');
+
+    const sliderWrap = progressRow.append('div')
+      .style('flex', '1')
+      .style('position', 'relative')
+      .style('height', '18px')
+      .style('display', 'flex')
+      .style('align-items', 'center')
       .style('cursor', 'pointer');
 
-    console.log(`${label} segments created:`, segments.size(), 'elements');
-    segments.each(function (d, i) {
-      if (i < 3) {
-        console.log(`Segment ${i}:`, this, 'd attribute:', d3_vis2.select(this).attr('d'));
-      }
+    // Track background
+    const trackBg = sliderWrap.append('div')
+      .style('position', 'absolute')
+      .style('left', '0').style('right', '0')
+      .style('height', '4px')
+      .style('background', '#333')
+      .style('border-radius', '2px')
+      .style('pointer-events', 'none');
+
+    // Filled portion
+    this.trackFill = sliderWrap.append('div')
+      .style('position', 'absolute')
+      .style('left', '0')
+      .style('height', '4px')
+      .style('width', '0%')
+      .style('background', '#FF6B9D')
+      .style('border-radius', '2px')
+      .style('pointer-events', 'none');
+
+    // Draggable thumb
+    this.thumb = sliderWrap.append('div')
+      .style('position', 'absolute')
+      .style('left', '0%')
+      .style('transform', 'translateX(-50%)')
+      .style('width', '14px').style('height', '14px')
+      .style('border-radius', '50%')
+      .style('background', '#FF6B9D')
+      .style('box-shadow', '0 0 6px rgba(255,107,157,0.8)')
+      .style('cursor', 'grab')
+      .style('pointer-events', 'none');
+
+    // Hidden native range input for interaction
+    this.scrubber = sliderWrap.append('input')
+      .attr('type', 'range')
+      .attr('min', 0).attr('max', 24).attr('step', 1).attr('value', 0)
+      .style('position', 'absolute').style('left', '0').style('right', '0')
+      .style('width', '100%').style('opacity', '0')
+      .style('cursor', 'pointer').style('height', '100%').style('margin', '0');
+
+    progressRow.append('span')
+      .style('font-family', "'DM Mono', monospace")
+      .style('font-size', '13px')
+      .style('color', '#666')
+      .style('min-width', '44px')
+      .text('23:59');
+
+    // Button row
+    const btnRow = controlsDiv.append('div')
+      .style('display', 'flex')
+      .style('align-items', 'center')
+      .style('gap', '12px');
+
+    // Play/Pause button
+    this.playBtn = btnRow.append('button')
+      .style('background', 'none')
+      .style('border', 'none')
+      .style('color', '#fff')
+      .style('cursor', 'pointer')
+      .style('padding', '4px 6px')
+      .style('display', 'flex')
+      .style('align-items', 'center')
+      .html(this._playIcon());
+
+    // Use native DOM listener so it survives .html() updates
+    this.playBtn.node().addEventListener('click', () => this.togglePlay());
+
+    // Speed selector
+    btnRow.append('span')
+      .style('font-family', "'DM Mono', monospace")
+      .style('font-size', '12px')
+      .style('color', '#888')
+      .text('Speed:');
+
+    this.speedSelect = btnRow.append('select')
+      .style('background', '#222')
+      .style('color', '#ccc')
+      .style('border', '1px solid #444')
+      .style('border-radius', '4px')
+      .style('font-family', "'DM Mono', monospace")
+      .style('font-size', '12px')
+      .style('padding', '2px 6px')
+      .style('cursor', 'pointer');
+
+    [['0.5×', 0.5], ['1×', 1], ['2×', 2], ['4×', 4]].forEach(([label, val]) => {
+      this.speedSelect.append('option').attr('value', val).text(label)
+        .property('selected', val === 1);
     });
 
-    // Add hover effects
-    segments
-      .on('mouseover', function (event, d) {
-        d3_vis2.select(this)
-          .transition()
-          .duration(200)
-          .style('opacity', 1)
-          .attr('transform', 'scale(1.05)');
+    // replay button
+    btnRow.append('button')
+      .style('background', 'none')
+      .style('border', 'none')
+      .style('color', '#888')
+      .style('cursor', 'pointer')
+      .style('font-family', "'DM Mono', monospace")
+      .style('font-size', '12px')
+      .style('padding', '4px 6px')
+      .text('↺ Replay')
+      .on('click', () => this.replay());
 
-        // Show tooltip
-        const tooltip = group.append('text')
-          .attr('class', 'tooltip-text')
-          .attr('x', 0)
-          .attr('y', 0)
-          .attr('text-anchor', 'middle')
-          .attr('font-size', '14px')
-          .attr('font-weight', 'bold')
-          .attr('fill', '#333');
+    // ── Wire up events ────────────────────────────────────────────────────────
+    // (play button uses native addEventListener above to survive .html() updates)
 
-        tooltip.append('tspan')
-          .attr('x', 0)
-          .attr('dy', 0)
-          .text(`${d.hour}:00`);
-
-        tooltip.append('tspan')
-          .attr('x', 0)
-          .attr('dy', '1.2em')
-          .text(`${d.count} delays`);
-      })
-      .on('mouseout', function (event, d) {
-        d3_vis2.select(this)
-          .transition()
-          .duration(200)
-          .style('opacity', 0.8)
-          .attr('transform', 'scale(1)');
-
-        group.selectAll('.tooltip-text').remove();
-      });
-
-    // Draw hour labels
-    const labelRadius = radius + 35;
-    hourSegments.forEach(d => {
-      const angle = (d.startAngle + d.endAngle) / 2;
-      const x = Math.cos(angle) * labelRadius;
-      const y = Math.sin(angle) * labelRadius;
-
-      group.append('text')
-        .attr('x', x)
-        .attr('y', y)
-        .attr('text-anchor', 'middle')
-        .attr('dominant-baseline', 'middle')
-        .attr('font-size', '16px')
-        .attr('font-weight', 'bold')
-        .attr('fill', '#f9f9f9')
-        .text(d.displayHour);
+    this.scrubber.on('input', () => {
+      const val = +this.scrubber.property('value');
+      this.pause();
+      this.seekTo(val);
     });
 
-    console.log(`${label} hour labels added`);
-
-    // Add center label
-    group.append('text')
-      .attr('x', 0)
-      .attr('y', -15)
-      .attr('text-anchor', 'middle')
-      .attr('font-size', '32px')
-      .attr('font-weight', 'bold')
-      .attr('fill', baseColor)
-      .text(label);
-
-    // Add total count
-    const totalCount = hourSegments.reduce((sum, d) => sum + d.count, 0);
-    group.append('text')
-      .attr('x', 0)
-      .attr('y', 20)
-      .attr('text-anchor', 'middle')
-      .attr('font-size', '18px')
-      .attr('fill', '#ccc')
-      .text(`${totalCount} delays`);
-
-    console.log(`${label} clock complete, total count: ${totalCount}`);
+    this.speedSelect.on('change', () => {
+      this.fps = +this.speedSelect.property('value') * 1.5;
+      if (this.isPlaying) { this.pause(); this.play(); }
+    });
   }
 
-  drawLegend() {
-    // Create a continuous gradient legend
-    const gradientId = 'delay-gradient';
-    const maxCount = this.maxCount || 1500;
+  // ── Helpers ─────────────────────────────────────────────────────────────────
 
-    // Define gradient
-    const defs = this.svg.append('defs');
-    const gradient = defs.append('linearGradient')
-      .attr('id', gradientId)
-      .attr('x1', '0%')
-      .attr('x2', '100%')
-      .attr('y1', '0%')
-      .attr('y2', '0%');
-
-    // Add color stops for the gradient
-    const stops = [
-      { offset: '0%', color: d3_vis2.interpolateYlOrRd(0) },
-      { offset: '25%', color: d3_vis2.interpolateYlOrRd(0.25) },
-      { offset: '50%', color: d3_vis2.interpolateYlOrRd(0.5) },
-      { offset: '75%', color: d3_vis2.interpolateYlOrRd(0.75) },
-      { offset: '100%', color: d3_vis2.interpolateYlOrRd(1) }
-    ];
-
-    stops.forEach(stop => {
-      gradient.append('stop')
-        .attr('offset', stop.offset)
-        .attr('stop-color', stop.color);
-    });
-
-    // Draw gradient rectangle
-    const gradientWidth = 400;
-    const gradientHeight = 30;
-
-    this.legendGroup.append('rect')
-      .attr('x', -gradientWidth / 2)
-      .attr('y', -15)
-      .attr('width', gradientWidth)
-      .attr('height', gradientHeight)
-      .attr('fill', `url(#${gradientId})`)
-      .attr('stroke', '#fff')
-      .attr('stroke-width', 2);
-
-    // Add labels with dynamic values
-    const labels = [
-      { text: '0', x: -gradientWidth / 2 },
-      { text: Math.round(maxCount * 0.25).toString(), x: -gradientWidth / 4 },
-      { text: Math.round(maxCount * 0.5).toString(), x: 0 },
-      { text: Math.round(maxCount * 0.75).toString(), x: gradientWidth / 4 },
-      { text: Math.round(maxCount) + '+', x: gradientWidth / 2 }
-    ];
-
-    labels.forEach(label => {
-      this.legendGroup.append('text')
-        .attr('x', label.x)
-        .attr('y', gradientHeight + 5)
-        .attr('text-anchor', 'middle')
-        .attr('font-size', '12px')
-        .attr('fill', '#ccc')
-        .text(label.text);
-    });
-
-    // Add title
-    this.legendGroup.append('text')
-      .attr('x', 0)
-      .attr('y', -25)
-      .attr('text-anchor', 'middle')
-      .attr('font-size', '14px')
-      .attr('font-weight', 'bold')
-      .attr('fill', '#f9f9f9')
-      .text('Number of Delays per Hour');
+  // For D3 arc(): 0 = top, clockwise — no offset needed
+  hourToArcAngle(h) {
+    return (h / 24) * Math.PI * 2;
   }
 
-  render(data) {
-    console.log('Render called with data:', data);
-    console.log('Container element:', this.container.node());
-    console.log('SVG element:', this.svg.node());
-
-    const hourCounts = this.processData(data);
-    console.log('Hour counts:', hourCounts);
-
-    // Calculate max for color scaling
-    this.maxCount = Math.max(...hourCounts);
-    console.log('Max count:', this.maxCount);
-
-    // Draw AM clock (12am - 11am, which is hours 0-11)
-    console.log('Drawing AM clock...');
-    this.drawClock(this.amGroup, 0, 12, hourCounts, 'AM', this.config.amColor);
-
-    // Draw PM clock (12pm - 11pm, which is hours 12-23)
-    console.log('Drawing PM clock...');
-    this.drawClock(this.pmGroup, 12, 24, hourCounts, 'PM', this.config.pmColor);
-
-    // Draw legend
-    console.log('Drawing legend...');
-    this.drawLegend();
-
-    console.log('Render complete');
+  // For cos/sin geometry (hand, tick marks): subtract π/2 to put 0h at top
+  hourToAngle(h) {
+    return (h / 24) * Math.PI * 2 - Math.PI / 2;
   }
-}
 
-// Initialize and load data
-async function initTimeDelayVis() {
-  console.log('Initializing TimeDelayVis...');
-  try {
-    console.log('Loading CSV data...');
-    const data = await d3_vis2.csv('data/ttc-subway-delay-2025.csv');
-    console.log('Data loaded:', data.length, 'records');
+  colorForHour(h, count) {
+    const t = Math.sqrt(count / (this.maxCount || 1)); // sqrt for perceptual scaling
+    const palette = ['#577590', '#90BE6D', '#FCBF49', '#F77F00', '#E63946'];
+    const idx = Math.min(Math.floor(t * (palette.length - 1) + 0.5), palette.length - 1);
+    // tint toward AM/PM hue
+    const base = d3_vis2.color(palette[idx]);
+    const tint = d3_vis2.color(h < 12 ? this.config.amColor : this.config.pmColor);
+    return d3_vis2.interpolateRgb(base, tint)(0.18);
+  }
 
-    const visualizer = new TimeDelayVisualizer('#vis2', clockConfig);
+  _playIcon() { return `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>`; }
+  _pauseIcon() { return `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`; }
 
-    // Watch for when vis2 section becomes active
-    const vis2Section = document.querySelector('#vis2-section');
+  _setPlayIcon() { this.playBtn.node().innerHTML = this._playIcon(); }
+  _setPauseIcon() { this.playBtn.node().innerHTML = this._pauseIcon(); }
 
-    if (vis2Section) {
-      let wasActive = false;
+  togglePlay() {
+    this.isPlaying ? this.pause() : this.play();
+  }
 
-      const observer = new MutationObserver(() => {
-        const isActive = vis2Section.classList.contains('active');
+  // ── Playback ─────────────────────────────────────────────────────────────────
+  play() {
+    clearTimeout(this.animTimer);
 
-        if (isActive && !wasActive) {
-          console.log('vis2-section is now active, rendering...');
-          // Clear previous visualization content, not the entire container
-          visualizer.amGroup.selectAll('*').remove();
-          visualizer.pmGroup.selectAll('*').remove();
-          visualizer.legendGroup.selectAll('*').remove();
-
-          // Small delay for smooth transition
-          setTimeout(() => {
-            visualizer.render(data);
-          }, 100);
-        }
-
-        wasActive = isActive;
-      });
-
-      observer.observe(vis2Section, {
-        attributes: true,
-        attributeFilter: ['class']
-      });
-
-      // Also render immediately if already active
-      if (vis2Section.classList.contains('active')) {
-        console.log('Section already active, rendering immediately');
-        setTimeout(() => {
-          visualizer.render(data);
-        }, 100);
-      }
-    } else {
-      console.error('vis2-section not found');
+    // restart if already at the end
+    if (this.frameIdx >= this.totalFrames - 1) {
+      this.frameIdx = 0;
+      this.clearPetals();
     }
 
-  } catch (error) {
-    console.error('Error loading delay data:', error);
+    this.isPlaying = true;
+    this._setPauseIcon();
+
+    // make the current frame visible immediately
+    this.seekTo(this.frameIdx);
+
+    const msPerFrame = 1000 / this.fps;
+
+    const tick = () => {
+      if (!this.isPlaying) return;
+
+      if (this.frameIdx < this.totalFrames - 1) {
+        this.seekTo(this.frameIdx + 1);
+        this.animTimer = setTimeout(tick, msPerFrame);
+      } else {
+        this.isPlaying = false;
+        clearTimeout(this.animTimer);
+        this._setPlayIcon();
+      }
+    };
+
+    this.animTimer = setTimeout(tick, msPerFrame);
+  }
+
+  pause() {
+    this.isPlaying = false;
+    clearTimeout(this.animTimer);
+    this._setPlayIcon();
+  }
+
+  replay() {
+    this.pause();
+    this.frameIdx = -1;
+    this.clearPetals();
+    this.seekTo(0);
+  }
+
+  seekTo(frame) {
+    frame = Math.max(0, Math.min(frame, this.totalFrames - 1));
+
+    const prevFrame = this.frameIdx;
+    this.frameIdx = frame;
+
+    // If scrubbing backward, redraw from scratch
+    if (prevFrame > frame) {
+      this.clearPetals();
+    }
+
+    // Update scrubber UI
+    const pct = (frame / (this.totalFrames - 1)) * 100;
+    this.scrubber.property('value', frame);
+    this.trackFill.style('width', `${pct}%`);
+    this.thumb.style('left', `${pct}%`);
+    this.timeDisplay.text(`${frame}:00`);
+
+    // frame 0 → hand at 0h, no petals
+    // frame N (1-24) → petals for hours 0..(N-1), hand pointing at Nh (mod 24)
+    if (frame === 0) {
+      this.clearPetals();
+      this.centerTime.text('00:00');
+      this.centerLabel.text('press play');
+      this.updateHand(0);
+    } else {
+      const drawnUpTo = Math.min(frame - 1, 23);
+      this.renderPetalsUpTo(drawnUpTo);
+      const handHour = frame >= 24 ? 24 : frame; // 24 = full circle back to top
+      this.updateHand(handHour % 24 === 0 && frame === 24 ? 0 : frame);
+      this.centerTime.text(`${String(Math.min(frame, 23)).padStart(2, '0')}:00`);
+      this.centerLabel.text(`${this.hourCounts[drawnUpTo]} delays`);
+    }
+  }
+
+  // ── Rendering ────────────────────────────────────────────────────────────────
+  clearPetals() {
+    this.petalG.selectAll('*').remove();
+  }
+
+  renderPetalsUpTo(upToHour) {
+    const { clockRadius, innerRadius } = this.config;
+
+    for (let h = 0; h <= upToHour; h++) {
+      const count = this.hourCounts[h];
+      const petalR = innerRadius + (clockRadius - innerRadius) * Math.sqrt(count / (this.maxCount || 1));
+      const start = this.hourToArcAngle(h);
+      const end = this.hourToArcAngle(h + 1);
+      const color = this.colorForHour(h, count);
+      const id = `petal-${h}`;
+
+      const existing = this.petalG.select(`#${id}`);
+      if (!existing.empty()) continue; // already drawn
+
+      const arc = d3_vis2.arc()
+        .innerRadius(innerRadius)
+        .outerRadius(petalR)
+        .startAngle(start)
+        .endAngle(end);
+
+      const path = this.petalG.append('path')
+        .attr('id', id)
+        .attr('d', arc())
+        .attr('fill', color)
+        .attr('stroke', '#111')
+        .attr('stroke-width', 1.2)
+        .attr('opacity', 0);
+
+      // Entrance animation
+      path.transition().duration(400).attr('opacity', h === upToHour ? 0.92 : 0.82);
+
+      // Tooltip
+      path.style('cursor', 'pointer')
+        .on('mouseover', (event) => {
+          path.transition().duration(150).attr('opacity', 1);
+          this.centerTime.text(`${String(h).padStart(2, '0')}:00`);
+          this.centerLabel.text(`${count} delays`);
+        })
+        .on('mouseout', () => {
+          path.transition().duration(150).attr('opacity', h === this.frameIdx ? 0.92 : 0.82);
+          this.centerTime.text(`${String(this.frameIdx).padStart(2, '0')}:00`);
+          this.centerLabel.text('DELAYS');
+        });
+    }
+
+    // Highlight the current (latest) petal
+    if (upToHour >= 0) {
+      this.petalG.selectAll('path').attr('stroke-width', 1.2);
+      this.petalG.select(`#petal-${upToHour}`).attr('stroke', '#fff').attr('stroke-width', 2);
+    }
+  }
+
+  updateHand(hour) {
+    // Rotate the whole hand group — line always points straight up (y=-r),
+    // so the linearGradient bounding box is never degenerate.
+    const deg = (hour / 24) * 360; // 0h=0°, 6h=90°, 12h=180°, etc.
+    this.handG.attr('transform', `rotate(${deg})`);
+    this.handLine.attr('opacity', 1);
+    this.handDot.attr('opacity', 1);
+  }
+
+  // ── Data ──────────────────────────────────────────────────────────────────────
+  processData(rawData) {
+    const counts = new Array(24).fill(0);
+    rawData.forEach(d => {
+      if (d && d.Time) {
+        const h = parseInt(d.Time.split(':')[0]);
+        if (!isNaN(h) && h >= 0 && h < 24) counts[h]++;
+      }
+    });
+    this.hourCounts = counts;
+    this.maxCount = Math.max(...counts, 1);
+    this.maxLabel && this.maxLabel.text(`${this.maxCount}+ delays`);
+    return counts;
+  }
+
+  // Called when the section becomes visible
+  init(data) {
+    this.processData(data);
+    this.pause();
+    this.clearPetals();
+
+    // Reset scrubber to start
+    this.frameIdx = 0;
+    this.trackFill.style('width', '0%');
+    this.thumb.style('left', '0%');
+    this.scrubber.property('value', 0);
+    this.timeDisplay.text('0:00');
+    this._setPlayIcon();
+
+    // Show clock hand pointing at 0h (top), no petals drawn yet
+    this.centerTime.text('00:00');
+    this.centerLabel.text('press play');
+    this.updateHand(0);
   }
 }
 
-// Run when DOM is ready
+// ── Bootstrap ────────────────────────────────────────────────────────────────
+async function initTimeDelayVis() {
+  try {
+    // Inject DM Mono font
+    if (!document.getElementById('dm-mono-font')) {
+      const link = document.createElement('link');
+      link.id = 'dm-mono-font';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&display=swap';
+      document.head.appendChild(link);
+    }
+
+    const data = await d3_vis2.csv('data/ttc-subway-delay-2025.csv');
+
+    const visualizer = new NightingaleTimeVis('#vis2', clockConfig);
+
+    const vis2Section = document.querySelector('#vis2-section');
+    if (!vis2Section) { console.error('vis2-section not found'); return; }
+
+    let initialized = false;
+
+    const observer = new MutationObserver(() => {
+      const isActive = vis2Section.classList.contains('active');
+      if (isActive && !initialized) {
+        initialized = true;
+        setTimeout(() => visualizer.init(data), 120);
+      }
+    });
+    observer.observe(vis2Section, { attributes: true, attributeFilter: ['class'] });
+
+    if (vis2Section.classList.contains('active')) {
+      setTimeout(() => visualizer.init(data), 120);
+      initialized = true;
+    }
+
+  } catch (err) {
+    console.error('vis2 error:', err);
+  }
+}
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initTimeDelayVis);
 } else {
