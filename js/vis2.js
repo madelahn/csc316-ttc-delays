@@ -23,6 +23,7 @@ class NightingaleTimeVis {
     this.currentHour = -1;   // which hour hand is pointing at
     this.isPlaying = false;
     this.animTimer = null;
+    this.petalTimer = null;
     this.totalFrames = 25;    // frame 0=empty hand at 0h, frames 1-24 = petals 0-23
     this.fps = 1.5;   // hours per second
     this.frameIdx = 0;     // 0-based playback frame
@@ -51,7 +52,7 @@ class NightingaleTimeVis {
       .style('position', 'relative')
       .style('z-index', '1');
 
-    const cx = W / 2, cy = H / 2 + 10;
+    const cx = W / 2, cy = H / 2 - 30;
     this.cx = cx; this.cy = cy;
 
     // defs – glow filter
@@ -412,14 +413,21 @@ class NightingaleTimeVis {
   pause() {
     this.isPlaying = false;
     clearTimeout(this.animTimer);
+    clearTimeout(this.petalTimer);
     this._setPlayIcon();
   }
 
   replay() {
     this.pause();
-    this.frameIdx = -1;
     this.clearPetals();
-    this.seekTo(0);
+    this.frameIdx = 0;
+    this.trackFill.style('width', '0%');
+    this.thumb.style('left', '0%');
+    this.scrubber.property('value', 0);
+    this.timeDisplay.text('0:00');
+    this.centerTime.text('00:00');
+    this.centerLabel.text('press play');
+    this.updateHand(0, false); // snap, no spin-back
   }
 
   seekTo(frame, animated = true) {
@@ -449,8 +457,8 @@ class NightingaleTimeVis {
       this.updateHand(0, false);
     } else {
       const drawnUpTo = Math.min(frame - 1, 23);
+      const handHour = frame; // always go forward; frame 24 = 360deg = top, clockwise
       this.renderPetalsUpTo(drawnUpTo);
-      const handHour = frame >= 24 ? 0 : frame;
       this.updateHand(handHour, animated);
       this.centerTime.text(`${String(Math.min(frame, 23)).padStart(2, '0')}:00`);
       this.centerLabel.text(`${this.hourCounts[drawnUpTo]} delays`);
@@ -516,12 +524,15 @@ class NightingaleTimeVis {
 
   updateHand(hour, animated = true) {
     const deg = (hour / 24) * 360;
-    const duration = animated ? Math.max(200, (1000 / this.fps) * 0.9) : 0;
+    // Always use the target degrees directly — never go backwards.
+    // Since hour goes 0→24 monotonically, deg goes 0→360, no wrap-around issue.
+    const duration = animated ? Math.max(150, (1000 / this.fps) * 0.6) : 0;
     this.handG
       .style('transition', `transform ${duration}ms cubic-bezier(0.4, 0, 0.2, 1)`)
       .style('transform', `rotate(${deg}deg)`);
     this.handLine.attr('opacity', 1);
     this.handDot.attr('opacity', 1);
+    return duration;
   }
 
   // ── Data ──────────────────────────────────────────────────────────────────────
@@ -553,10 +564,10 @@ class NightingaleTimeVis {
     this.timeDisplay.text('0:00');
     this._setPlayIcon();
 
-    // Show clock hand pointing at 0h (top), no petals drawn yet
+    // Snap hand to 0h instantly (no transition so it doesn't spin backwards)
     this.centerTime.text('00:00');
     this.centerLabel.text('press play');
-    this.updateHand(0);
+    this.updateHand(0, false);
   }
 }
 
