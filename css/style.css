@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
 :root {
     --accent1: #f8c300;
     --accent2: #da251d;
@@ -11,7 +12,7 @@
 }
 
 * {
-    font-family: "Inter", sans-serif;
+  font-family: "Inter", sans-serif;
 }
 
 html {
@@ -19,6 +20,151 @@ html {
 }
 
 body {
+  margin: 0;
+  padding: 0;
+  background-color: #0c0c0e;
+  color: #fff;
+  overflow-x: hidden;
+}
+
+section {
+  display: flex;
+}
+
+main {
+  position: relative;
+  min-height: 80vh;
+}
+
+h1 {
+  font-weight: 800;
+  margin-bottom: 1rem;
+  font-size: 4rem;
+}
+
+h2 {
+  font-size: 2.5rem;
+}
+
+h3 {
+  margin: 0;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.75rem;
+  color: var(--accent3);
+}
+
+p {
+  font-size: 1.2rem;
+}
+
+#intro {
+  height: 69vh;
+  padding-top: 24vh;
+  padding-left: 16rem;
+  overflow-y: hidden;
+}
+
+#intro img {
+  position: absolute;
+  width: 100%;
+  height: auto;
+  z-index: -1;
+  top: -200px;
+  left: -100px;
+  opacity: 0.05;
+}
+
+.vis-section {
+  opacity: 0;
+  transform: translateX(0);
+  transition:
+    opacity 0.6s ease-in-out,
+    transform 0.6s ease-in-out;
+  position: absolute;
+  width: 100%;
+  left: 0;
+  padding-bottom: 4rem;
+  pointer-events: none;
+}
+
+.vis-section.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.section-text {
+  padding: 2rem 4rem;
+}
+
+.vis-section.active {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.vis-section.slide-out-left {
+  opacity: 0;
+  transform: translateX(-100%);
+}
+
+.vis-section.slide-out-right {
+  opacity: 0;
+  transform: translateX(100%);
+}
+
+.vis-section.slide-in-left {
+  opacity: 0;
+  transform: translateX(-100%);
+}
+
+.vis-section.slide-in-right {
+  opacity: 0;
+  transform: translateX(100%);
+}
+
+.navigation-controls {
+  display: flex;
+  position: fixed;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  bottom: 0;
+  z-index: 100;
+}
+
+.nav-btn {
+  display: flex;
+  margin: 24px;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 500;
+  background-color: var(--accent2);
+  color: white;
+  border: none;
+  border-radius: 24px;
+  cursor: pointer;
+  align-items: center;
+  transition: background-color 0.3s ease-in;
+}
+
+.nav-btn:hover:not(:disabled) {
+  background-color: #b22222;
+}
+
+.nav-btn:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+#section-indicator {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  min-width: 120px;
+  text-align: center;
+  margin-top: 12px;
     margin: 0;
     padding: 0;
     background-color: #0C0C0E;
@@ -133,84 +279,105 @@ main {
 }
 
 .vis {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .cards-wrapper {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 2rem;
-    margin: 3rem 0;
-    padding: 0 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  margin: 3rem 0;
+  padding: 0 2rem;
 }
 
 .card {
-    background: white;
-    border-radius: 16px;
-    padding: 2rem;
-    transition: transform 0.3s ease;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
+  background: white;
+  border-radius: 16px;
+  padding: 2rem;
+  transition: transform 0.3s ease;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
 }
 
 .card:hover {
-    transform: translateY(-5px);
+  transform: translateY(-5px);
 }
 
 .card-icon {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-    text-align: center;
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  text-align: center;
 }
 
 .card h3 {
-    margin: 0 0 1.5rem 0;
-    color: #333;
-    text-align: center;
-    font-size: 1.5rem; 
+  margin: 0 0 1.5rem 0;
+  color: #333;
+  text-align: center;
+  font-size: 1.5rem;
 }
 
-
 .card-list {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 1.5rem 0;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem 0;
 }
 
 .card-list li {
-    margin-bottom: 1rem;
-    padding-left: 1.5rem;
-    position: relative;
-    line-height: 1.6;
-    color: black;
+  margin-bottom: 1rem;
+  padding-left: 1.5rem;
+  position: relative;
+  line-height: 1.6;
+  color: black;
 }
 
 .control-group {
-    display: flex;
-    align-items: center;
-    margin-top: 1rem;
-    font-size: 1.5rem;
+  display: flex;
+  align-items: center;
+  margin-top: 1rem;
+  font-size: 1.5rem;
 }
 
 select {
-    cursor: pointer;
-    padding: 0.5rem;
-    font-size: 1.5rem;
-    border-radius: 16px;
-    border: 1px solid var(--accent1);
-    background-color: var(--accent1);
-    margin-left: 0.5rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  font-size: 1.5rem;
+  border-radius: 16px;
+  border: 1px solid var(--accent1);
+  background-color: var(--accent1);
+  margin-left: 0.5rem;
 }
 
 label, .vis-title {
-    font-size: 1.5rem;
+  font-size: 1.5rem;
 }
 
 .vis-title {
-    font-family: "Be Vietnam Pro", sans-serif;
+  font-family: "Be Vietnam Pro", sans-serif;
 }
 
 .vis1-container {
-    justify-content: center;
+  justify-content: center;
+}
+
+#vis2-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 2rem;
+}
+
+.vis2-svg-wrapper {
+  padding-bottom: 2rem;
+}
+
+.annotation text {
+  font-size: 1rem;
+  fill: rgba(255, 255, 255, 0.55);
+}
+
+.annotation line {
+  stroke: rgba(255, 255, 255, 0.4);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
 }

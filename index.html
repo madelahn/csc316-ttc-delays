@@ -81,8 +81,19 @@
             When do most delays happen? Contrary to popular belief, the morning rush isn't the primary culprit. The TTC is statistically most unreliable during the <strong>afternoon rush hour</strong>, with disruptions heavily peaking between 3:00 PM and 6:00 PM. While the morning commute still carries significant risk, navigating the afternoon "trap" requires the largest safety buffer.
           </p>
         </div>
-        <div class="vis2-svg-wrapper">
-          <div id="vis2" class="vis"></div>
+        <div id="vis2-container">
+          <div class="vis2-svg-wrapper">
+            <div id="vis2" class="vis"></div>
+          </div>
+          <div id="controls-vis2" style="text-align: center; margin-bottom: 1rem; position: relative; z-index: 10;">
+              <label for="yearSelectVis2"><strong>Select Year:</strong></label>
+              <select id="yearSelectVis2">
+                  <option value="2022">2022</option>
+                  <option value="2023">2023</option>
+                  <option value="2024">2024</option>
+                  <option value="2025" selected>2025</option>
+              </select>
+          </div>
         </div>
       </section>
 

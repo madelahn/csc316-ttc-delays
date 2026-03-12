@@ -10,6 +10,7 @@
     box-sizing: border-box;
     background: linear-gradient(to bottom, transparent, #0C0C0E 60%);
     padding-top: 3rem;
+    pointer-events: none;
 }
 
 .nav-btn {
@@ -25,6 +26,7 @@
     cursor: pointer;
     align-items: center;
     transition: background-color 0.3s ease-in;
+    pointer-events: auto;
 }
 
 .nav-btn:hover:not(:disabled) {
@@ -63,6 +65,7 @@
     cursor: pointer;
     padding: 4px 6px;
     transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: auto;
 }
 
 .section-index-item:hover {
