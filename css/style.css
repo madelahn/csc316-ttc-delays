@@ -58,23 +58,6 @@ p {
   font-size: 1.2rem;
 }
 
-#intro {
-  height: 69vh;
-  padding-top: 24vh;
-  padding-left: 16rem;
-  overflow-y: hidden;
-}
-
-#intro img {
-  position: absolute;
-  width: 100%;
-  height: auto;
-  z-index: -1;
-  top: -200px;
-  left: -100px;
-  opacity: 0.05;
-}
-
 .vis-section {
   opacity: 0;
   transform: translateX(0);
