@@ -10,7 +10,7 @@
 
     // Increased right margin to 180 to allow more space for the legend
     const margin = { top: 120, right: 180, bottom: 50, left: 160 },
-        size = 750 - margin.left - margin.right;
+        size = 1000 - margin.left - margin.right;
 
     const svg = d3.select("#propagation-matrix")
         .attr("width", size + margin.left + margin.right)
@@ -88,7 +88,18 @@
         const parseTime = d3.timeParse("%Y-%m-%d %H:%M");
         data.forEach(d => { d.datetime = parseTime(`${d.Date} ${d.Time}`); });
 
-        function updateMatrix(lineId) {
+        function populateStationDropdown(lineId) {
+            const stationSelect = d3.select("#station-selector");
+            stationSelect.selectAll("option").remove();
+            stationSelect.append("option").attr("value", "All").text("All Stations");
+
+            stationOrders[lineId].forEach(station => {
+                const cleanedName = station.replace(" STATION", "").replace(" YUS", "").replace(" BD", "");
+                stationSelect.append("option").attr("value", station).text(cleanedName);
+            });
+        }
+
+        function updateMatrix(lineId, selectedStation = "All") {
             svg.selectAll("*").remove();
             const csvLineCode = lineMapper[lineId];
             const currentOrder = stationOrders[lineId];
@@ -115,8 +126,21 @@
                 });
             });
 
-            const scale = d3.scaleBand().domain(currentOrder).range([0, size]).padding(0.05);
             const maxVal = d3.max(matrixData, d => d.value) || 1;
+
+            let matrixDataToDraw = matrixData;
+            let yDomain = currentOrder;
+            let yHeight = size;
+
+           if (selectedStation !== "All") {
+                matrixDataToDraw = matrixData.filter(d => d.source === selectedStation);
+                yDomain = [selectedStation];
+                yHeight = 100;
+            }
+
+            const scaleX = d3.scaleBand().domain(currentOrder).range([0, size]).padding(0.05);
+            const scaleY = d3.scaleBand().domain(yDomain).range([0, yHeight]).padding(0.05);
+
             const root = document.documentElement;
             const visColors = ['--vis1', '--vis2', '--vis3', '--vis4', '--vis5']
                 .map(v => getComputedStyle(root).getPropertyValue(v).trim());
@@ -126,13 +150,13 @@
                 .interpolate(d3.interpolateLab);
 
             svg.selectAll("rect.cell")
-                .data(matrixData)
+                .data(matrixDataToDraw)
                 .join("rect")
                 .attr("class", "cell")
-                .attr("x", d => scale(d.target))
-                .attr("y", d => scale(d.source))
-                .attr("width", scale.bandwidth())
-                .attr("height", scale.bandwidth())
+                .attr("x", d => scaleX(d.target))
+                .attr("y", d => scaleY(d.source))
+                .attr("width", scaleX.bandwidth())
+                .attr("height", scaleY.bandwidth())
                 .style("fill", d => d.value === 0 ? "#f9f9f9" : color(d.value))
                 .on("mouseover", (event, d) => {
                     tooltip.style("display", "block").html(`
@@ -146,16 +170,25 @@
                 })
                 .on("mouseout", () => tooltip.style("display", "none"));
 
-            svg.append("g").call(d3.axisTop(scale).tickFormat(d => d.replace(" STATION", "").replace(" YUS", "").replace(" BD", "")))
+            svg.append("g").call(d3.axisTop(scaleX).tickFormat(d => d.replace(" STATION", "").replace(" YUS", "").replace(" BD", "")))
                 .selectAll("text").attr("transform", "rotate(-45)").style("text-anchor", "start");
 
-            svg.append("g").call(d3.axisLeft(scale).tickFormat(d => d.replace(" STATION", "").replace(" YUS", "").replace(" BD", "")));
+            svg.append("g").call(d3.axisLeft(scaleY).tickFormat(d => d.replace(" STATION", "").replace(" YUS", "").replace(" BD", "")));
 
             drawLegend(color, maxVal);
         }
+        populateStationDropdown("1");
+        updateMatrix("1", "All");
 
-        updateMatrix("1");
-        d3.select("#line-selector").on("change", function() { updateMatrix(this.value); });
+        d3.select("#line-selector").on("change", function() {
+            populateStationDropdown(this.value);
+            updateMatrix(this.value, "All");
+        });
+
+        d3.select("#station-selector").on("change", function() {
+            const currentLine = d3.select("#line-selector").property("value");
+            updateMatrix(currentLine, this.value);
+        });
     });
 
 })();
