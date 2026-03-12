@@ -165,12 +165,12 @@ class NightingaleTimeVis {
     });
     scaleG.append('rect').attr('width', scaleW).attr('height', scaleH).attr('rx', 4)
       .attr('fill', 'url(#barGrad)').attr('opacity', 0.75);
-    scaleG.append('text').attr('x', 0).attr('y', scaleH + 14).attr('font-size', '0.5rem')
+    scaleG.append('text').attr('x', 0).attr('y', scaleH + 16).attr('font-size', '0.7rem')
       .attr('fill', 'rgba(255,255,255,0.4)').text('0 delays');
-    this.maxLabel = scaleG.append('text').attr('x', scaleW).attr('y', scaleH + 14)
+    this.maxLabel = scaleG.append('text').attr('x', scaleW).attr('y', scaleH + 16)
       .attr('font-size', '0.7rem').attr('text-anchor', 'end')
       .attr('fill', 'rgba(255,255,255,0.4)').text('…');
-    scaleG.append('text').attr('x', scaleW / 2).attr('y', scaleH + 14).attr('text-anchor', 'middle')
+    scaleG.append('text').attr('x', scaleW / 2).attr('y', scaleH + 16).attr('text-anchor', 'middle')
       .attr('font-size', '0.7rem')
       .attr('fill', 'rgba(255,255,255,0.4)').text('Delay frequency');
 
