@@ -11,15 +11,10 @@ function createSvg(selector) {
         .attr("transform", `translate(${margin.left},${margin.top})`);
 }
 
-// Load data, then initialize all visualizations
-// d3.csv("data/transit.csv").then(data => {
-//     drawVis1(data);
-//     drawVis2(data);
-//     drawVis3(data);
-//     drawVis4(data);
-//     drawVis5(data);
-// });
+// Helper function to get CSS variable values
+const getCSSVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+// Animations
 const animationsPlayed = new Set();
 
 function triggerVisAnimation(sectionIndex) {
