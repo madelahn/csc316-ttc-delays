@@ -117,7 +117,13 @@
 
             const scale = d3.scaleBand().domain(currentOrder).range([0, size]).padding(0.05);
             const maxVal = d3.max(matrixData, d => d.value) || 1;
-            const color = d3.scaleSequential(d3.interpolateYlOrRd).domain([0, maxVal]);
+            const root = document.documentElement;
+            const visColors = ['--vis1', '--vis2', '--vis3', '--vis4', '--vis5']
+                .map(v => getComputedStyle(root).getPropertyValue(v).trim());
+            const color = d3.scaleLinear()
+                .domain([0, maxVal*0.25, maxVal*0.5, maxVal*0.75, maxVal])
+                .range(visColors)
+                .interpolate(d3.interpolateLab);
 
             svg.selectAll("rect.cell")
                 .data(matrixData)
