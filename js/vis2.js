@@ -7,12 +7,17 @@
 const d3_vis2 = window.d3;
 
 const clockConfig = {
-  width: 900,
-  height: 680,
-  clockRadius: 260,
-  innerRadius: 48,
-  amColor: '#FF6B9D',
-  pmColor: '#4ECDC4',
+  width: 1000,
+  height: 748,
+  clockRadius: 286,
+  innerRadius: 53,
+  palette: [
+    getCSSVar('--vis5') || '#00ff5e',
+    getCSSVar('--vis4') || '#97d800',
+    getCSSVar('--vis3') || '#cdab00',
+    getCSSVar('--vis2') || '#ef7200',
+    getCSSVar('--vis1') || '#ff0000',
+  ],
 };
 
 class NightingaleTimeVis {
@@ -107,8 +112,7 @@ class NightingaleTimeVis {
           .attr('x', cos * lr).attr('y', sin * lr)
           .attr('text-anchor', 'middle')
           .attr('dominant-baseline', 'middle')
-          .attr('font-size', '12px')
-          .attr('font-family', "'DM Mono', monospace")
+          .attr('font-size', '0.9rem')
           .attr('fill', 'rgba(255,255,255,0.45)')
           .text(h === 0 ? '0h' : `${h}h`);
       }
@@ -136,8 +140,7 @@ class NightingaleTimeVis {
     this.centerTime = clockG.append('text')
       .attr('x', 0).attr('y', -6)
       .attr('text-anchor', 'middle')
-      .attr('font-size', '22px')
-      .attr('font-family', "'DM Mono', monospace")
+      .attr('font-size', '1.5rem')
       .attr('font-weight', '700')
       .attr('fill', '#fff')
       .attr('letter-spacing', '2px')
@@ -146,32 +149,10 @@ class NightingaleTimeVis {
     this.centerLabel = clockG.append('text')
       .attr('x', 0).attr('y', 16)
       .attr('text-anchor', 'middle')
-      .attr('font-size', '10px')
-      .attr('font-family', "'DM Mono', monospace")
+      .attr('font-size', '0.7rem')
       .attr('fill', 'rgba(255,255,255,0.4)')
       .attr('letter-spacing', '1px')
       .text('DELAYS');
-
-    // ── Legend (AM / PM colour chips) ────────────────────────────────────────
-    const legendG = this.svg.append('g')
-      .attr('transform', `translate(${W - 175}, 30)`);
-
-    const legendItems = [
-      { label: 'AM  (0h – 11h)', color: config.amColor },
-      { label: 'PM  (12h – 23h)', color: config.pmColor },
-    ];
-    legendItems.forEach((item, i) => {
-      legendG.append('rect')
-        .attr('x', 0).attr('y', i * 26)
-        .attr('width', 14).attr('height', 14).attr('rx', 3)
-        .attr('fill', item.color).attr('opacity', 0.85);
-      legendG.append('text')
-        .attr('x', 22).attr('y', i * 26 + 11)
-        .attr('font-size', '12px')
-        .attr('font-family', "'DM Mono', monospace")
-        .attr('fill', 'rgba(255,255,255,0.6)')
-        .text(item.label);
-    });
 
     // colour-scale legend
     const scaleG = this.svg.append('g').attr('transform', `translate(${W / 2 - 160}, ${H - 38})`);
@@ -179,19 +160,54 @@ class NightingaleTimeVis {
     const scaleDefs = this.svg.select('defs');
     const barGrad = scaleDefs.append('linearGradient').attr('id', 'barGrad')
       .attr('x1', '0%').attr('x2', '100%').attr('y1', '0%').attr('y2', '0%');
-    ['#577590', '#90BE6D', '#FCBF49', '#F77F00', '#E63946'].forEach((c, i, a) => {
+    config.palette.forEach((c, i, a) => {
       barGrad.append('stop').attr('offset', `${(i / (a.length - 1)) * 100}%`).attr('stop-color', c);
     });
     scaleG.append('rect').attr('width', scaleW).attr('height', scaleH).attr('rx', 4)
       .attr('fill', 'url(#barGrad)').attr('opacity', 0.75);
-    scaleG.append('text').attr('x', 0).attr('y', scaleH + 14).attr('font-size', '10px')
-      .attr('font-family', "'DM Mono', monospace").attr('fill', 'rgba(255,255,255,0.4)').text('0 delays');
+    scaleG.append('text').attr('x', 0).attr('y', scaleH + 14).attr('font-size', '0.5rem')
+      .attr('fill', 'rgba(255,255,255,0.4)').text('0 delays');
     this.maxLabel = scaleG.append('text').attr('x', scaleW).attr('y', scaleH + 14)
-      .attr('font-size', '10px').attr('text-anchor', 'end')
-      .attr('font-family', "'DM Mono', monospace").attr('fill', 'rgba(255,255,255,0.4)').text('…');
+      .attr('font-size', '0.7rem').attr('text-anchor', 'end')
+      .attr('fill', 'rgba(255,255,255,0.4)').text('…');
     scaleG.append('text').attr('x', scaleW / 2).attr('y', scaleH + 14).attr('text-anchor', 'middle')
-      .attr('font-size', '10px')
-      .attr('font-family', "'DM Mono', monospace").attr('fill', 'rgba(255,255,255,0.4)').text('Delay frequency');
+      .attr('font-size', '0.7rem')
+      .attr('fill', 'rgba(255,255,255,0.4)').text('Delay frequency');
+
+    // ── Rush-hour annotation (3–6 PM) ────────────────────────────────────────
+    // Bracket arc just outside the clock face spanning hours 15–18
+    const rushBracketArc = d3_vis2.arc()
+      .innerRadius(config.clockRadius + 8)
+      .outerRadius(config.clockRadius + 14)
+      .startAngle(this.hourToArcAngle(15))
+      .endAngle(this.hourToArcAngle(18));
+    this.rushBracket = clockG.append('path')
+      .attr('d', rushBracketArc())
+      .attr('fill', 'rgba(255,255,255,0.5)')
+      .attr('pointer-events', 'none')
+      .attr('opacity', 0);
+
+    // Dashed leader line + label text (in SVG absolute space)
+    const rushMidAngle = this.hourToAngle(16.5);
+    const leaderR = config.clockRadius + 22;
+    const leaderX = cx + Math.cos(rushMidAngle) * leaderR;
+    const leaderY = cy + Math.sin(rushMidAngle) * leaderR;
+    const labelX = -100, labelY = 300;
+
+    this.annoG = this.svg.append('g').attr('class', 'annotation').attr('opacity', 0);
+    this.annoG.append('line')
+      .attr('x1', labelX + 148).attr('y1', labelY + 35)
+      .attr('x2', leaderX).attr('y2', leaderY);
+    this.annoG.append('text')
+      .attr('x', labelX).attr('y', labelY)
+      .attr('font-weight', 'bold')
+      .text('Rush hour (3–6 PM):');
+    this.annoG.append('text')
+      .attr('x', labelX).attr('y', labelY + 20)
+      .text('Highest delay frequency:');
+    this.annoG.append('text')
+      .attr('x', labelX).attr('y', labelY + 36)
+      .text('Avoid this afternoon "trap"!');
 
     // ── Playback controls ────────────────────────────────────────────────────
     const controlsDiv = wrapper.append('div')
@@ -199,6 +215,7 @@ class NightingaleTimeVis {
       .style('width', `${W}px`)
       .style('background', '#181818')
       .style('border-radius', '0 0 12px 12px')
+      .style('margin-top', '12px')
       .style('padding', '10px 18px 14px')
       .style('box-sizing', 'border-box')
       .style('display', 'flex')
@@ -215,8 +232,7 @@ class NightingaleTimeVis {
       .style('gap', '10px');
 
     this.timeDisplay = progressRow.append('span')
-      .style('font-family', "'DM Mono', monospace")
-      .style('font-size', '13px')
+      .style('font-size', '0.8rem')
       .style('color', '#ccc')
       .style('min-width', '44px')
       .text('0:00');
@@ -244,19 +260,20 @@ class NightingaleTimeVis {
       .style('left', '0')
       .style('height', '4px')
       .style('width', '0%')
-      .style('background', '#FF6B9D')
+      .style('background', getCSSVar('--accent1') || config.palette[0])
       .style('border-radius', '2px')
       .style('pointer-events', 'none');
 
     // Draggable thumb
+    const accent1 = getCSSVar('--accent1') || config.palette[0];
     this.thumb = sliderWrap.append('div')
       .style('position', 'absolute')
       .style('left', '0%')
       .style('transform', 'translateX(-50%)')
       .style('width', '14px').style('height', '14px')
       .style('border-radius', '50%')
-      .style('background', '#FF6B9D')
-      .style('box-shadow', '0 0 6px rgba(255,107,157,0.8)')
+      .style('background', accent1)
+      .style('box-shadow', `0 0 6px ${accent1}cc`)
       .style('cursor', 'grab')
       .style('pointer-events', 'none');
 
@@ -269,8 +286,7 @@ class NightingaleTimeVis {
       .style('cursor', 'pointer').style('height', '100%').style('margin', '0');
 
     progressRow.append('span')
-      .style('font-family', "'DM Mono', monospace")
-      .style('font-size', '13px')
+      .style('font-size', '0.8rem')
       .style('color', '#666')
       .style('min-width', '44px')
       .text('23:59');
@@ -297,9 +313,10 @@ class NightingaleTimeVis {
 
     // Speed selector
     btnRow.append('span')
-      .style('font-family', "'DM Mono', monospace")
-      .style('font-size', '12px')
+      .style('font-size', '1rem')
       .style('color', '#888')
+      .style('font-family', "'DM Mono', monospace")
+      .style('margin-right', '-16px')
       .text('Speed:');
 
     this.speedSelect = btnRow.append('select')
@@ -308,7 +325,7 @@ class NightingaleTimeVis {
       .style('border', '1px solid #444')
       .style('border-radius', '4px')
       .style('font-family', "'DM Mono', monospace")
-      .style('font-size', '12px')
+      .style('font-size', '0.8rem')
       .style('padding', '2px 6px')
       .style('cursor', 'pointer');
 
@@ -324,8 +341,8 @@ class NightingaleTimeVis {
       .style('color', '#888')
       .style('cursor', 'pointer')
       .style('font-family', "'DM Mono', monospace")
-      .style('font-size', '12px')
-      .style('padding', '4px 6px')
+      .style('font-size', '1rem')
+      .style('padding', '4px 8px')
       .text('↺ Replay')
       .on('click', () => this.replay());
 
@@ -356,18 +373,15 @@ class NightingaleTimeVis {
     return (h / 24) * Math.PI * 2 - Math.PI / 2;
   }
 
-  colorForHour(h, count) {
+  colorForHour(_h, count) {
     const t = Math.sqrt(count / (this.maxCount || 1)); // sqrt for perceptual scaling
-    const palette = ['#577590', '#90BE6D', '#FCBF49', '#F77F00', '#E63946'];
+    const palette = this.config.palette;
     const idx = Math.min(Math.floor(t * (palette.length - 1) + 0.5), palette.length - 1);
-    // tint toward AM/PM hue
-    const base = d3_vis2.color(palette[idx]);
-    const tint = d3_vis2.color(h < 12 ? this.config.amColor : this.config.pmColor);
-    return d3_vis2.interpolateRgb(base, tint)(0.18);
+    return palette[idx];
   }
 
-  _playIcon() { return `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>`; }
-  _pauseIcon() { return `<svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`; }
+  _playIcon() { return `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>`; }
+  _pauseIcon() { return `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`; }
 
   _setPlayIcon() { this.playBtn.node().innerHTML = this._playIcon(); }
   _setPauseIcon() { this.playBtn.node().innerHTML = this._pauseIcon(); }
@@ -428,6 +442,8 @@ class NightingaleTimeVis {
     this.centerTime.text('00:00');
     this.centerLabel.text('press play');
     this.updateHand(0, false); // snap, no spin-back
+    this.annoG.attr('opacity', 0).attr('transform', 'translate(0,0)');
+    this.rushBracket.attr('opacity', 0);
   }
 
   seekTo(frame, animated = true) {
@@ -462,6 +478,22 @@ class NightingaleTimeVis {
       this.updateHand(handHour, animated);
       this.centerTime.text(`${String(Math.min(frame, 23)).padStart(2, '0')}:00`);
       this.centerLabel.text(`${this.hourCounts[drawnUpTo]} delays`);
+    }
+
+    // Show rush-hour annotation once 3 PM (frame 18) is reached
+    const showAnno = frame >= 18;
+    const currentOpacity = +this.annoG.attr('opacity');
+    if (showAnno && currentOpacity === 0) {
+      this.annoG
+        .attr('transform', 'translate(0,20)')
+        .transition().duration(700)
+        .ease(d3_vis2.easeBackOut.overshoot(1.4))
+        .attr('opacity', 1)
+        .attr('transform', 'translate(0,0)');
+      this.rushBracket.transition().duration(700).attr('opacity', 1);
+    } else if (!showAnno && currentOpacity !== 0) {
+      this.annoG.attr('opacity', 0).attr('transform', 'translate(0,0)');
+      this.rushBracket.attr('opacity', 0);
     }
   }
 
@@ -588,7 +620,10 @@ async function initTimeDelayVis() {
       document.head.appendChild(link);
     }
 
-    const data = await d3_vis2.csv('data/ttc-subway-delay-2025.csv');
+    const yearSelect = document.querySelector('#yearSelectVis2');
+    const getYear = () => yearSelect ? yearSelect.value : '2025';
+
+    const data = await d3_vis2.csv(`data/ttc-subway-delay-${getYear()}.csv`);
 
     const visualizer = new NightingaleTimeVis('#vis2', clockConfig);
 
@@ -609,6 +644,18 @@ async function initTimeDelayVis() {
     if (vis2Section.classList.contains('active')) {
       setTimeout(() => visualizer.init(data), 120);
       initialized = true;
+    }
+
+    // Re-load data when year selection changes
+    if (yearSelect) {
+      yearSelect.addEventListener('change', async () => {
+        try {
+          const newData = await d3_vis2.csv(`data/ttc-subway-delay-${getYear()}.csv`);
+          visualizer.init(newData);
+        } catch (err) {
+          console.error('vis2 year change error:', err);
+        }
+      });
     }
 
   } catch (err) {

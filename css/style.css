@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
 :root {
     --accent1: #f8c300;
     --accent2: #da251d;
@@ -130,11 +131,6 @@ p {
   width: 100%;
   bottom: 0;
   z-index: 100;
-  pointer-events: none;
-}
-
-.navigation-controls .nav-btn {
-  pointer-events: auto;
 }
 
 .nav-btn {
@@ -328,38 +324,60 @@ main {
 }
 
 .card-list li {
-    margin-bottom: 1rem;
-    padding-left: 1.5rem;
-    position: relative;
-    line-height: 1.6;
-    color: black;
+  margin-bottom: 1rem;
+  padding-left: 1.5rem;
+  position: relative;
+  line-height: 1.6;
+  color: black;
 }
 
 .control-group {
-    display: flex;
-    align-items: center;
-    margin-top: 1rem;
-    font-size: 1.5rem;
+  display: flex;
+  align-items: center;
+  margin-top: 1rem;
+  font-size: 1.5rem;
 }
 
 select {
-    cursor: pointer;
-    padding: 0.5rem;
-    font-size: 1.5rem;
-    border-radius: 16px;
-    border: 1px solid var(--accent1);
-    background-color: var(--accent1);
-    margin-left: 0.5rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  font-size: 1.5rem;
+  border-radius: 16px;
+  border: 1px solid var(--accent1);
+  background-color: var(--accent1);
+  margin-left: 0.5rem;
 }
 
 label, .vis-title {
-    font-size: 1.5rem;
+  font-size: 1.5rem;
 }
 
 .vis-title {
-    font-family: "Be Vietnam Pro", sans-serif;
+  font-family: "Be Vietnam Pro", sans-serif;
 }
 
 .vis1-container {
-    justify-content: center;
+  justify-content: center;
+}
+
+#vis2-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 2rem;
+}
+
+.vis2-svg-wrapper {
+  padding-bottom: 2rem;
+}
+
+.annotation text {
+  font-size: 1rem;
+  fill: rgba(255, 255, 255, 0.55);
+}
+
+.annotation line {
+  stroke: rgba(255, 255, 255, 0.4);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
 }
