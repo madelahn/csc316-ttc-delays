@@ -371,6 +371,78 @@ label, .vis-title {
   padding-bottom: 2rem;
 }
 
+#vis4-section .section-text {
+    flex: 0 0 420px;
+    overflow: visible;
+}
+
+#vis4-wrapper {
+    display: flex;
+    gap: 4rem;
+    align-items: flex-start;
+    padding: 0 4rem;
+    margin-top: -3rem;
+}
+
+#vis4-controls {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    max-width: 680px;
+    padding-top: 6rem;
+}
+
+#threshold-control {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    white-space: nowrap;
+}
+
+.vis4-threshold-label {
+    font-size: 1.5rem;
+}
+
+.vis4-threshold-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent1);
+    min-width: 12ch;
+}
+
+.vis4-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: #333;
+    outline: none;
+    cursor: pointer;
+    width: 160px;
+}
+
+.vis4-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent1);
+    cursor: pointer;
+    border: 2px solid #0c0c0e;
+    box-shadow: 0 0 0 2px var(--accent1);
+}
+
+.vis4-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent1);
+    cursor: pointer;
+    border: 2px solid #0c0c0e;
+    box-shadow: 0 0 0 2px var(--accent1);
+}
+
 .annotation text {
   font-size: 1rem;
   fill: rgba(255, 255, 255, 0.55);

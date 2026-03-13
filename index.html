@@ -110,33 +110,37 @@
         <div class="section-text">
           <h2>Are There Delay Clusters?</h2>
           <p>
-            Delays may not always be isolated.
-            <br />
-            Delays could propagate into other stations. When we analyze delay
+            Delays may not always be isolated When we analyze delay
             patterns across station pairs, we can see which stations tend to
-            experience delays almost simultaneously. Certain stations show very
-            strong correlations, suggesting domino effects.
+            experience delays almost simultaneously.
+            This means that a delay at one station can quickly lead to delays at another, especially if they 
+            share critical infrastructure.
           </p>
+        </div>
 
-          <div class="control-group">
-            <label for="line-selector">Select Line: </label>
-            <select id="line-selector">
-              <option value="1">Line 1 (Yonge-University)</option>
-              <option value="2">Line 2 (Bloor-Danforth)</option>
-              <option value="4">Line 4 (Sheppard)</option>
-            </select>
+        <div id="vis4-wrapper">
+          <div class="control-group" id="vis4-controls">
+            <div id="line-selector-container">
+              <label for="line-selector">Select Line: </label>
+              <select id="line-selector">
+                <option value="1">Line 1 (Yonge-University)</option>
+                <option value="2">Line 2 (Bloor-Danforth)</option>
+                <option value="4">Line 4 (Sheppard)</option>
+              </select>
+            </div>
+
+            <div id="source-control-container">
+              <label for="station-selector">Select Source Station: </label>
+              <select id="station-selector">
+                <option value="All">All Stations</option>
+              </select>
+            </div>
           </div>
 
-          <label for="station-selector" style="margin-left: 1rem;">Select Source Station: </label>
-          <select id="station-selector">
-            <option value="All">All Stations</option>
-          </select>
+          <div id="vis4" class="vis">
+            <svg id="propagation-matrix"></svg>
+          </div>
         </div>
-
-        <div id="vis4" class="vis">
-          <svg id="propagation-matrix"></svg>
-        </div>
-
       </section>
 
        <section id="vis5-section" class="vis-section" data-title="Weak Points">
