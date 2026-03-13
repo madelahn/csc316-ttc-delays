@@ -228,7 +228,7 @@ class SubwayVisualizer {
     this.padding = options.padding || 50;
     this.lineThickness = options.lineThickness || 4;
     this.dotRadius = options.dotRadius || 4;
-    this.fontFamily = options.fontFamily || "sans-serif";
+    // this.fontFamily = options.fontFamily || "sans-serif";
     this.backgroundColor = options.backgroundColor || "#f9f9f9";
     this.textColor = options.textColor || "black";
 
@@ -402,7 +402,6 @@ class SubwayVisualizer {
       .join("text")
       .attr("class", "station-label")
       .text((d) => sentence_case(d.station_name))
-      .attr("font-family", this.fontFamily)
       .attr("font-size", "10px")
       .style("fill", this.textColor)
       .style("background-color", this.backgroundColor)
@@ -532,8 +531,7 @@ class SubwayVisualizer {
       .attr("transform", `translate(0, ${legendHeight})`)
       .call(xAxis)
       .selectAll("text")
-      .style("fill", this.textColor)
-      .style("font-family", this.fontFamily);
+      .style("fill", this.textColor);
 
     g.selectAll(".domain, .tick line").style("stroke", this.textColor);
 
@@ -543,7 +541,6 @@ class SubwayVisualizer {
       .text("Delay Minutes")
       .style("fill", this.textColor)
       .style("font-size", "12px")
-      .style("font-family", this.fontFamily)
       .style("font-weight", "bold");
   }
 
@@ -1174,6 +1171,7 @@ function buildControls(map) {
     label
       .append("input")
       .attr("type", "checkbox")
+      .attr("class", "checkbox")
       .property("checked", selectedCauses.includes(causeStr))
       .on("change", function () {
         if (this.checked) selectedCauses.push(causeStr);
@@ -1199,7 +1197,13 @@ function buildControls(map) {
       .attr("type", "range")
       .attr("min", min).attr("max", max).attr("step", step)
       .property("value", initialVal);
-    
+
+    const updateTrack = (val) => {
+      const pct = ((val - min) / (max - min)) * 100;
+      input.node().style.setProperty("--pct", pct + "%");
+    };
+    updateTrack(initialVal);
+
     const ticks = sliderCol.append("div").style("display", "flex").style("justify-content", "space-between").style("font-size", "10px").style("color", "#666");
     for(let i = min; i <= max; i += tickInterval) {
       ticks.append("span").text(formatLabel(i));
@@ -1210,6 +1214,7 @@ function buildControls(map) {
 
     input.on("input", function() {
       const val = parseInt(this.value);
+      updateTrack(val);
       stateDisplay.text(formatLabel(val));
       onChange(val);
     });
@@ -1220,8 +1225,9 @@ function buildControls(map) {
       let currentVal = parseInt(input.property("value"));
       let nextVal = currentVal + step;
       if (nextVal > max) nextVal = min;
-      
+
       input.property("value", nextVal);
+      updateTrack(nextVal);
       stateDisplay.text(formatLabel(nextVal));
       onChange(nextVal);
     };

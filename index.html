@@ -12,7 +12,7 @@
   <body>
     <main>
       <!-- SPLASH -->
-        <section id="title" class="vis-section" data-title="Introduction">
+        <section id="title" class="vis-section" data-nav-hidden="true">
         <img src="assets/img/ttc.jpg" />
         <h1>The Toronto Transit Reliability Project</h1>
         <svg
@@ -35,13 +35,14 @@
         </h3>
       </section>
 
-      <section id="intro" class="vis-section" data-title="Intro" data-nav-hidden="true">
+      <!-- INTRODUCTION -->
+      <section id="intro" class="vis-section" data-title="Introduction" data-title="Introduction">
         <div class="section-text">
           <h2>Introduction</h2>
           <p>
             Many commuters in the Greater Toronto Area rely on the Toronto
             Transit Commission (TTC) for their daily transportation needs.
-            <br />But, as any regular TTC rider will tell you, the system is
+            But, as any regular TTC rider will tell you, the system is
             often plagued by delays and service interruptions.
           </p>
           <p>
@@ -50,42 +51,45 @@
             better navigate the system.
           </p>
         </div>
-        
       </section>
 
+      <!-- VISUALIZATION 1: SEASONALITY/MONTHLY DELAYS -->
       <section id="vis1-section" class="vis-section" data-title="Seasonality">
         <div class="section-text">
           <h2>Does the Weather Determine Your Commute?</h2>
+          <p>
+            Toronto's subway delays don't happen at random! They follow seasonal patterns shaped by weather, ridership, 
+            and city life.
+          </p>
         </div>
         
-        <div class="vis1-container">
-          <div id="controls" style="text-align: center; margin-bottom: 2rem; z-index: 10; position: relative;">
-              <label for="yearSelect"><strong>Select Year:</strong></label>
-              <select id="yearSelect" style="padding: 5px;">
-                  <option value="2022">2022</option>
-                  <option value="2023">2023</option>
-                  <option value="2024">2024</option>
-                  <option value="2025" selected>2025</option>
-              </select>
-          </div>
+        <div id="vis1-container">
           <div id="vis1" class="vis"></div>
+          <div id="controls" style="text-align: center; margin-bottom: 2rem; z-index: 10; position: relative;">
+            <label for="yearSelect"><strong>Select Year:</strong></label>
+            <select id="yearSelect" style="padding: 5px;">
+              <option value="2022">2022</option>
+              <option value="2023">2023</option>
+              <option value="2024">2024</option>
+              <option value="2025" selected>2025</option>
+            </select>
+          </div>
         </div>
-
       </section>
 
-
+      <!-- VISUALIZATION 2: TIME-OF-DAY DELAYS -->
       <section id="vis2-section" class="vis-section" data-title="Time">
         <div class="section-text">
           <h2>The Afternoon Danger Zone</h2>
           <p>
-            When do most delays happen? Contrary to popular belief, the morning rush isn't the primary culprit. The TTC is statistically most unreliable during the <strong>afternoon rush hour</strong>, with disruptions heavily peaking between 3:00 PM and 6:00 PM. While the morning commute still carries significant risk, navigating the afternoon "trap" requires the largest safety buffer.
+            Disruptions occur at regular frequenies regardless of month, season, or weather conditions. But, as you 
+            might expect, the time of day does have a significant impact on the likelihood of delays.<br />
+            While the morning commute still carries significant risk, navigating the afternoon requires the largest 
+            safety buffer.
           </p>
         </div>
         <div id="vis2-container">
-          <div class="vis2-svg-wrapper">
-            <div id="vis2" class="vis"></div>
-          </div>
-          <div id="controls-vis2" style="text-align: center; margin-bottom: 1rem; position: relative; z-index: 10;">
+          <div id="controls-vis2"">
               <label for="yearSelectVis2"><strong>Select Year:</strong></label>
               <select id="yearSelectVis2">
                   <option value="2022">2022</option>
@@ -94,18 +98,20 @@
                   <option value="2025" selected>2025</option>
               </select>
           </div>
+          <div class="vis2-svg-wrapper">
+            <div id="vis2" class="vis"></div>
+          </div>
         </div>
-      </section>
-
-      <section class="vis-section" data-title="Delay Propagation" data-nav-hidden="true">
         <div class="section-text">
           <p>
-            Time of day or season are not the only factors that affect delays.
-            Different parts of the TTC are more prone to delays than others, and delays can propagate across stations.
+            The high frequency of delays regardless of month and time of day suggests that the TTC's reliability
+            issues are largely systematic. This raises the question: are there specific stations or lines that are 
+            more prone to delays?
           </p>
         </div>
       </section>
 
+      <!-- VISUALIZATION 3: HEAT MAP -->
       <section id="vis4-section" class="vis-section" data-title="Clusters">
         <div class="section-text">
           <h2>Are There Delay Clusters?</h2>
@@ -131,9 +137,9 @@
         <div id="vis4" class="vis">
           <svg id="propagation-matrix"></svg>
         </div>
-
       </section>
 
+      <!-- VISUALIZATION 5: WEAK POINTS -->
        <section id="vis5-section" class="vis-section" data-title="Weak Points">
             <div id="vis5-container"></div>
         </section>
@@ -142,32 +148,83 @@
         <div class="section-text">
           <h2>What's the Solution?</h2>
           <p>
-            The data reveals the patterns, showing how lots of improvement needs to be 
-            done to the TTC's infrastructure and policies before delays can become any better.
-            In the meantime, though, riders need to be able to
-            plan out their day so that delays don't mess up their day too much.
+            The data reveals clear patterns about delays cluster around specific stations, hours, and causes 
+            that have persisted for years.
+            Until improvements to infrastructure are made, being an informed rider is the best way to navigate
+            the system.
           </p>
         </div>
+
         <div class="cards-wrapper">
           <div class="card">
-            <div class="card-icon">🚇</div>
-            <h3>For Daily Commuters</h3>
-            <ul class="card-list">
-              <li><strong>Buffer Time:</strong> Add 11+ minutes to your travel times (regardless of when you travel)</li>
-              <li><strong>Avoid 4-6 PM:</strong> Afternoon rush hour sees the worst delays! Leave earlier if possible</li>
-              <li><strong>Yonge-Side Travels:</strong> If traveling through Union or the Yonge corridor, consider alternative routes or extra buffer time</li>
-            </ul>
+            <details class="card-details">
+              <summary class="card-summary">
+                <div class="card-icon">🚇</div>
+                <h3>For Daily Commuters</h3>
+              </summary>
+              <ul class="card-list">
+                <li><strong>Buffer Time:</strong> Add 11+ minutes to your travel times — delays are spread across all 
+                  hours, not just rush hour.</li>
+                <li><strong>Avoid 4–6 PM:</strong> Afternoon rush hour consistently sees the worst delays. Leave 
+                  earlier or later if your schedule allows.</li>
+                <li><strong>Know Your Station:</strong> Bloor-Yonge and Union accumulate the most delay minutes 
+                  network-wide. If your commute passes through either hub, build in the most extra time.</li>
+                <li><strong>Yonge-Side Disruptions:</strong> The Yonge line sees disproportionately high 
+                  equipment-related disruptions. The Bloor-Danforth line is often a faster alternative.</li>
+              </ul>
+            </details>
           </div>
 
           <div class="card">
-            <div class="card-icon">📱</div>
-            <h3>Planning Your Route</h3>
-            <ul class="card-list">
-              <li><strong>Point 1:</strong> Lorem Ipsum</li>
-              <li><strong>Point 2:</strong> Lorem Ipsum</li>
-              <li><strong>Point 3:</strong> Lorem Ipsum</li>
-            </ul>
+            <details class="card-details">
+              <summary class="card-summary">
+                <div class="card-icon">📱</div>
+                <h3>Planning Your Route</h3>
+              </summary>
+              <ul class="card-list">
+                <li>
+                  <strong>Check Your Phone:</strong> Always check
+                  <a href="https://x.com/TTCnotices" target="_blank" rel="noopener noreferrer">
+                    <code style="font-family: 'DM Mono', monospace; background-color: #2a2a2a; color: #f8c300; padding: 2px 6px; border-radius: 4px;">@TTCnotices</code>
+                  </a>
+                  on X (Twitter) or use a live-tracking app like Transit before you tap your card.
+                </li>
+                <li>
+                  <strong>Map Your Alternatives:</strong> If a delay gets severe, Google Maps can suggest alternate
+                  surface routes. The 504 King and 506 Carlton streetcars often parallel the subway during disruptions.
+                </li>
+                <li>
+                  <strong>Expect the Unexpected:</strong> As our data shows, significant disruptions don't just
+                  happen during rush hour or winter snowstorms. They occur year-round in perfect weather, so always
+                  pack a podcast and expect a wait!
+                </li>
+              </ul>
+            </details>
           </div>
+
+          <!-- <div class="card">
+            <details class="card-details">
+              <summary class="card-summary">
+                <div class="card-icon">🔧</div>
+                <h3>The Bigger Picture</h3>
+              </summary>
+              <ul class="card-list">
+                <li>
+                  <strong>Equipment Is the #1 Cause:</strong> The majority of delay-minutes lost each year trace back to equipment failures — signals, doors, and propulsion systems — not weather or passengers.
+                </li>
+                <li>
+                  <strong>Ageing Infrastructure:</strong> Parts of the TTC's subway infrastructure date back to the 1950s. Without accelerated capital investment, equipment-related delays will remain the norm.
+                </li>
+                <li>
+                  <strong>Make Your Voice Heard:</strong> Report persistent delays through the
+                  <a href="https://www.ttc.ca/customer-service" target="_blank" rel="noopener noreferrer">
+                    <code style="font-family: 'DM Mono', monospace; background-color: #2a2a2a; color: #f8c300; padding: 2px 6px; border-radius: 4px;">TTC Customer Service</code>
+                  </a>
+                  portal. Rider feedback and public pressure remain important levers for improvement.
+                </li>
+              </ul>
+            </details>
+          </div> -->
 
         </div>
       </section>
