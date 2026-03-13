@@ -11,9 +11,13 @@
     const margin = { top: 120, right: 200, bottom: 50, left: 120 },
         size = 1000 - margin.left - margin.right;
 
+    const totalW = size + margin.left + margin.right;
+    const totalH = size + margin.top + margin.bottom;
+
     const svg = d3.select("#propagation-matrix")
-        .attr("width", size + margin.left + margin.right)
-        .attr("height", size + margin.top + margin.bottom)
+        .attr("viewBox", `0 0 ${totalW} ${totalH}`)
+        .attr("preserveAspectRatio", "xMidYMid meet")
+        .attr("width", "100%")
         .append("g")
         .attr("transform", `translate(${margin.left},${margin.top})`);
 
@@ -176,7 +180,7 @@
             // TTC brand colour scale: near-black → dark red → TTC red → TTC yellow
             const color = d3.scaleLinear()
                 .domain([1, maxVal * 0.25, maxVal * 0.65, maxVal])
-                .range(["#5a0808", "#b01818", "#da251d", "#f8c300"])
+                .range(["#f8c300", "#da251d", "#b01818", "#5a0808"])
                 .interpolate(d3.interpolateLab);
 
             function getCellColor(d) {
@@ -287,6 +291,8 @@
             });
         }
 
+        d3.select("#line-selector").property("value", "1");
+        d3.select("#station-selector").property("value", "All");
         populateStationDropdown("1");
         updateMatrix("1", "All");
 

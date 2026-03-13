@@ -376,6 +376,37 @@ label, .vis-title {
     overflow: visible;
 }
 
+#vis4 {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+
+#propagation-matrix {
+    display: block;
+    max-width: 100%;
+}
+
+@media (max-width: 1600px) {
+    #vis4-section {
+        flex-direction: column;
+    }
+    #vis4-section .section-text {
+        flex: none;
+        width: 100%;
+        max-width: 100%;
+    }
+    #vis4-wrapper {
+        flex-direction: column;
+        gap: 2rem;
+        align-items: center;
+        justify-content: center;
+    }
+    #vis4 {
+        width: 100%;
+    }
+}
+
 #vis4-wrapper {
     display: flex;
     gap: 4rem;
