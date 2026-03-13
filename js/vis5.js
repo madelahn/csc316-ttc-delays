@@ -114,12 +114,12 @@ function buildDOM() {
     .style("gap", "15px");
 
   sectionText.append("h2")
-    .text("Fundamental Issues")
+    .text("And where do the delays occur?")
     .style("margin", "0");
 
   sectionText
     .append("p")
-    .text("Explore the root causes of subway delays across the network.")
+    .text("Some parts of the TTC subway network are more prone to delays than others. You can see which stations get the most delays. If your commute passes a weak point, plan ahead.")
     .style("margin", "0");
 
   container
@@ -149,9 +149,7 @@ function buildDOM() {
     .attr("id", "vis5-histograms")
     .style("display", "flex")
     .style("flex-direction", "column")
-    .style("gap", "20px")
-    .style("max-height", "600px")
-    .style("overflow-y", "auto");
+    .style("gap", "20px");
 
   const rightPanel = mainLayout
     .append("div")
@@ -1067,6 +1065,10 @@ async function updateHistograms() {
 function buildControls(map) {
   const topContainer = d3.select("#vis5-top-controls");
 
+  // Explicitly remove these blocks by their ID to guarantee they never duplicate.
+  d3.select("#vis5-sliders-div").remove();
+  d3.select("#vis5-search-wrapper").remove();
+
   const containerHTML = d3.select(
     "#vis5-left-controls > :not(#vis5-histograms)",
   );
@@ -1169,24 +1171,37 @@ function buildControls(map) {
     .style("gap", "15px")
     .style("align-items", "center")
     .style("flex-wrap", "wrap");
+
   Object.keys(delayCodes).forEach((causeStr) => {
-    const label = causesDiv.append("label").style("cursor", "pointer");
+    const label = causesDiv
+      .append("label")
+      .style("cursor", "pointer")
+      .style("display", "flex")
+      .style("align-items", "center")
+      .style("gap", "6px"); // Adds space nicely to align visually
+
     label
       .append("input")
       .attr("type", "checkbox")
       .property("checked", selectedCauses.includes(causeStr))
+      .style("width", "20px")   // Requested larger checkbox
+      .style("height", "20px")  // Requested larger checkbox
+      .style("cursor", "pointer")
+      .style("margin", "0")
       .on("change", function () {
         if (this.checked) selectedCauses.push(causeStr);
         else selectedCauses = selectedCauses.filter((c) => c !== causeStr);
         updateMapAndList();
       });
+
     label
       .append("span")
-      .text(" " + causeStr.replace(/\b\w/g, (c) => c.toUpperCase()));
+      .text(causeStr.replace(/\b\w/g, (c) => c.toUpperCase()));
   });
 
   const searchWrapper = leftContainer
     .insert("div", "#vis5-histograms")
+    .attr("id", "vis5-search-wrapper") // Explicit ID to prevent duplication
     .style("position", "relative")
     .style("z-index", "1001");
 
@@ -1245,6 +1260,7 @@ function buildControls(map) {
 
   const slidersDiv = leftContainer
     .insert("div", "#vis5-histograms")
+    .attr("id", "vis5-sliders-div") // Explicit ID to prevent duplication
     .style("display", "flex")
     .style("flex-direction", "column")
     .style("gap", "20px");
