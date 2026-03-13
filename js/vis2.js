@@ -532,7 +532,7 @@ class NightingaleTimeVis {
       // Entrance animation — bar extends outward from inner ring + fade in
       path.transition().duration(450)
         .ease(d3_vis2.easeBackOut.overshoot(0.6))
-        .attr('opacity', h === upToHour ? 0.92 : 0.82)
+        .attr('opacity', 1)
         .attrTween('d', () => {
           const rInterp = d3_vis2.interpolateNumber(innerRadius, petalR);
           return t => arc.outerRadius(rInterp(t))();
@@ -541,12 +541,14 @@ class NightingaleTimeVis {
       // Tooltip
       path.style('cursor', 'pointer')
         .on('mouseover', (event) => {
-          path.transition().duration(150).attr('opacity', 1);
+          const hsl = d3_vis2.hsl(color);
+          hsl.l = Math.min(0.9, hsl.l + 0.15);
+          path.attr('fill', hsl.formatHex());
           this.centerTime.text(`${String(h).padStart(2, '0')}:00`);
           this.centerLabel.text(`${count} delays`);
         })
         .on('mouseout', () => {
-          path.transition().duration(150).attr('opacity', h === this.frameIdx ? 0.92 : 0.82);
+          path.attr('fill', color);
           this.centerTime.text(`${String(this.frameIdx).padStart(2, '0')}:00`);
           this.centerLabel.text('DELAYS');
         });

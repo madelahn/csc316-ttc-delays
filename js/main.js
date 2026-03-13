@@ -1,6 +1,6 @@
 const margin = { top: 40, right: 30, bottom: 50, left: 60 };
 const width = 800 - margin.left - margin.right;
-const height = 450 - margin.top - margin.bottom;
+const height = 480 - margin.top - margin.bottom;
 
 function createSvg(selector) {
     return d3.select(selector)
