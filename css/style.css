@@ -4,11 +4,11 @@
     --accent1: #f8c300;
     --accent2: #da251d;
     --accent3: #999;
-    --vis1: #ff0000;
-    --vis2: #ef7200;
-    --vis3: #cdab00;
-    --vis4: #97d800;
-    --vis5: #00ff5e;
+    --vis1: #da251d;
+    --vis2: #ed790f;
+    --vis3: #ffcc00;
+    --vis4: #abd30f;
+    --vis5: #56da1e;
 }
 
 * {
@@ -58,23 +58,6 @@ p {
   font-size: 1.2rem;
 }
 
-#intro {
-  height: 69vh;
-  padding-top: 24vh;
-  padding-left: 16rem;
-  overflow-y: hidden;
-}
-
-#intro img {
-  position: absolute;
-  width: 100%;
-  height: auto;
-  z-index: -1;
-  top: -200px;
-  left: -100px;
-  opacity: 0.05;
-}
-
 .vis-section {
   opacity: 0;
   transform: translateX(0);
@@ -92,10 +75,6 @@ p {
   opacity: 1;
   transform: translateX(0);
   pointer-events: auto;
-}
-
-.section-text {
-  padding: 2rem 4rem;
 }
 
 .vis-section.active {
@@ -195,6 +174,10 @@ p {
     font-size: 1.8rem;
 }
 
+a {
+  text-decoration: none;
+}
+
 #title {
     height: 100vh;
     box-sizing: border-box;
@@ -221,7 +204,7 @@ section {
 }
 
 .section-text {
-    padding: 2rem 4rem;
+    padding: 2rem 10rem 5rem;
     position: relative;
     z-index: 1;
 }
@@ -287,15 +270,17 @@ main {
 .cards-wrapper {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
   gap: 2rem;
-  margin: 3rem 0;
+  margin: -3rem 4rem 3rem;
   padding: 0 2rem;
 }
 
 .card {
   background: white;
+  font-size: 1.2rem;
   border-radius: 16px;
-  padding: 2rem;
+  padding: 2rem 3rem;
   transition: transform 0.3s ease;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
 }
@@ -306,15 +291,48 @@ main {
 
 .card-icon {
   font-size: 3rem;
-  margin-bottom: 1rem;
   text-align: center;
 }
 
 .card h3 {
-  margin: 0 0 1.5rem 0;
+  margin: 0;
   color: #333;
   text-align: center;
-  font-size: 1.5rem;
+  font-size: 2rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.card-details {
+  width: 100%;
+}
+
+.card-summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 1rem;
+  position: relative;
+}
+
+.card-summary::-webkit-details-marker {
+  display: none;
+}
+
+.card-summary::after {
+  content: '▾';
+  font-size: 1.2rem;
+  color: #999;
+  margin-top: 0.4rem;
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.card-details[open] .card-summary::after {
+  transform: rotate(180deg);
 }
 
 .card-list {
@@ -356,7 +374,8 @@ label, .vis-title {
   font-family: "Be Vietnam Pro", sans-serif;
 }
 
-.vis1-container {
+#vis1-container {
+  display: flex;
   justify-content: center;
 }
 
@@ -364,7 +383,13 @@ label, .vis-title {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-bottom: 2rem;
+}
+
+#controls-vis2 {
+  text-align: center;
+  margin-bottom: 1rem;
+  position: relative;
+  z-index: 10;
 }
 
 .vis2-svg-wrapper {
@@ -483,4 +508,92 @@ label, .vis-title {
   stroke: rgba(255, 255, 255, 0.4);
   stroke-width: 1;
   stroke-dasharray: 4 3;
+}
+
+#vis5-section {
+  display: flex;
+  padding: 0 5rem 6rem;
+}
+
+#vis5-section input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent3);
+  outline: none;
+  cursor: pointer;
+}
+
+#vis5-section input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent1);
+  border: 2px solid #111;
+  cursor: pointer;
+}
+
+#vis5-section input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent1);
+  border: 2px solid #111;
+  cursor: pointer;
+}
+
+#vis5-section input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent1) var(--pct, 0%), var(--accent3) var(--pct, 0%));
+}
+
+#vis5-section input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent3);
+}
+
+#vis5-section input[type="range"]::-moz-range-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent1);
+}
+
+.checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  min-width: 20px;
+  border: 2px solid var(--accent1);
+  border-radius: 4px;
+  background-color: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+  margin-right: 6px;
+  position: relative;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.checkbox:checked {
+  background-color: var(--accent1);
+  border-color: var(--accent1);
+}
+
+.checkbox:checked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 5px;
+  height: 10px;
+  border: 2px solid #111;
+  border-top: none;
+  border-left: none;
+  transform: rotate(45deg) translate(-1px, -1px);
 }

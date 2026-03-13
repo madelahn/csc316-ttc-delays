@@ -2,11 +2,11 @@
 const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // Read shared colour palette from CSS variables
-const vis1Style = getComputedStyle(document.documentElement);
-const vis1Color = vis1Style.getPropertyValue('--vis1').trim(); // low counts
-const vis1Color2 = vis1Style.getPropertyValue('--vis2').trim(); // mid counts
-const vis1Color3 = vis1Style.getPropertyValue('--vis3').trim(); // trend line
-const vis1Color4 = vis1Style.getPropertyValue('--vis4').trim(); // high counts
+const vis1Colour = getCSSVar('--vis1');
+const vis1Colour2 = getCSSVar('--vis2');
+const vis1Colour3 = getCSSVar('--vis3');
+const vis1Colour4 = getCSSVar('--vis4');
+const vis1Colour5 = getCSSVar('--vis5');
 
 // 1. Create the SVG Container
 const svg = d3.select("#vis1")
@@ -61,11 +61,10 @@ const lineGenerator = d3.line()
 const chartTitle = svg.append("text")
     .attr("x", width / 2)
     .attr("class", "vis-title")
-    .attr("y", -15)
+    .attr("y", -10)
     .attr("text-anchor", "middle")
-    .attr("font-size", "16px")
     .attr("fill", "#f3f3f3")
-    .attr("font-weight", "bold"); // Fixed font-width to font-weight
+    .attr("font-weight", "bold");
 
 // 3. Data Loading Function
 function loadData(year) {
@@ -108,7 +107,7 @@ function updateChart(data, year) {
 
     const colorScale = d3.scaleLinear()
         .domain([0, globalMax / 2, globalMax])
-        .range([vis1Color, vis1Color2, vis1Color4]);
+        .range([vis1Colour, vis1Colour4, vis1Colour]);
 
     // Data Join for Rectangles (Bars)
     barsGroup.selectAll("rect")
@@ -138,7 +137,7 @@ function updateChart(data, year) {
             enter => enter.append("path")
                 .attr("class", "trend-line")
                 .attr("fill", "none")
-                .attr("stroke", vis1Color3)
+                .attr("stroke", vis1Colour5)
                 .attr("stroke-width", 2.5)
                 .attr("d", lineGenerator)
                 .attr("opacity", 0) 
