@@ -8,7 +8,7 @@
         "4": ["SHEPPARD-YONGE STATION", "BAYVIEW STATION", "BESSARION STATION", "LESLIE STATION", "DON MILLS STATION"]
     };
 
-    const margin = { top: 120, right: 200, bottom: 50, left: 120 },
+    const margin = { top: 120, right: 200, bottom: 50, left: 130 },
         size = 1000 - margin.left - margin.right;
 
     const totalW = size + margin.left + margin.right;
@@ -47,53 +47,69 @@
 
     function drawLegend(colorScale, maxVal) {
         svg.selectAll(".matrix-legend").remove();
-        svg.selectAll("defs").remove();
 
-        const legendHeight = 200;
-        const legendWidth = 18;
+        const barH = 200;
+        const barW = 16;
 
         const legendG = svg.append("g")
             .attr("class", "matrix-legend")
             .attr("transform", `translate(${size + 85}, 20)`);
 
-        const legendScale = d3.scaleLinear()
-            .domain([0, maxVal])
-            .range([legendHeight, 0]);
+        // Gradient in the parent SVG element's <defs>
+        const svgEl = d3.select(svg.node().ownerSVGElement);
+        let defs = svgEl.select("defs");
+        if (defs.empty()) defs = svgEl.insert("defs", ":first-child");
+        defs.selectAll("#vis4-legend-grad").remove();
 
-        const legendAxis = d3.axisRight(legendScale)
-            .ticks(6)
-            .tickFormat(d3.format("d"));
+        const gradient = defs.append("linearGradient")
+            .attr("id", "vis4-legend-grad")
+            .attr("x1", "0%").attr("y1", "0%")
+            .attr("x2", "0%").attr("y2", "100%");
 
-        const defs = svg.append("defs");
-        const linearGradient = defs.append("linearGradient")
-            .attr("id", "matrix-gradient")
-            .attr("x1", "0%").attr("y1", "100%")
-            .attr("x2", "0%").attr("y2", "0%");
-
-        linearGradient.selectAll("stop")
-            .data(d3.range(0, 1.01, 0.05))
-            .enter().append("stop")
-            .attr("offset", d => (d * 100) + "%")
-            .attr("stop-color", d => d === 0 ? ZERO_COLOR : colorScale(d * maxVal));
+        // Sample in sqrt-space so the bar visually matches the cell encoding:
+        // top (offset=0%) = maxVal (red), bottom (offset=100%) = 1 (yellow)
+        const N = 24;
+        for (let i = 0; i <= N; i++) {
+            const t = i / N; // 0 = top, 1 = bottom
+            const val = 1 + Math.pow(1 - t, 2) * (maxVal - 1);
+            gradient.append("stop")
+                .attr("offset", `${t * 100}%`)
+                .attr("stop-color", colorScale(Math.max(1, val)));
+        }
 
         legendG.append("rect")
-            .attr("width", legendWidth)
-            .attr("height", legendHeight)
-            .attr("rx", 3)
-            .style("fill", "url(#matrix-gradient)");
+            .attr("x", 0).attr("y", 0)
+            .attr("width", barW).attr("height", barH)
+            .attr("rx", 2)
+            .style("fill", "url(#vis4-legend-grad)");
 
-        const axisG = legendG.append("g")
-            .attr("transform", `translate(${legendWidth}, 0)`)
-            .call(legendAxis);
+        // Pixel position for value v, matching scaleSequentialSqrt mapping
+        function valToY(v) {
+            if (maxVal <= 1) return barH;
+            return (1 - Math.sqrt((v - 1) / (maxVal - 1))) * barH;
+        }
 
-        axisG.selectAll("text").style("fill", "#e8e8e8").style("font-size", "11px");
-        axisG.selectAll("line").style("stroke", "#555");
-        axisG.select(".domain").style("stroke", "#555");
+        const rawTicks = [1, Math.round(maxVal * 0.25), Math.round(maxVal * 0.5), Math.round(maxVal * 0.75), maxVal];
+        const tickVals = [...new Set(rawTicks)];
+
+        tickVals.forEach(v => {
+            const y = valToY(v);
+            legendG.append("line")
+                .attr("x1", barW).attr("x2", barW + 5)
+                .attr("y1", y).attr("y2", y)
+                .style("stroke", "#e8e8e8").style("stroke-width", 1);
+            legendG.append("text")
+                .attr("x", barW + 9).attr("y", y)
+                .attr("dominant-baseline", "middle")
+                .style("font-size", "11px")
+                .style("fill", "#e8e8e8")
+                .text(v);
+        });
 
         legendG.append("text")
             .attr("transform", "rotate(-90)")
             .attr("y", -16)
-            .attr("x", -legendHeight / 2)
+            .attr("x", -barH / 2)
             .attr("text-anchor", "middle")
             .style("font-size", "12px")
             .style("fill", "#e8e8e8")
@@ -177,12 +193,11 @@
             const scaleX = d3.scaleBand().domain(currentOrder).range([0, size]).padding(0.05);
             const scaleY = d3.scaleBand().domain(yDomain).range([0, yHeight]).padding(0.05);
 
-            // TTC brand colour scale: near-black → dark red → TTC red → TTC yellow
-            const color = d3.scaleLinear()
-                .domain([1, maxVal * 0.25, maxVal * 0.65, maxVal])
-                .range(["#f8c300", "#da251d", "#b01818", "#5a0808"])
-                .interpolate(d3.interpolateLab);
-
+            // Continuous sqrt scale: spreads low values apart for readability,
+            // compresses high outliers — same yellow→orange→red palette
+            const color = d3.scaleSequentialSqrt()
+                .domain([1, maxVal])
+                .interpolator(d3.piecewise(d3.interpolateLab, ["#fdca10", "#da3619", "#680808"]));
             function getCellColor(d) {
                 if (d.value === 0 || d.value < currentThreshold) return ZERO_COLOR;
                 return color(d.value);
