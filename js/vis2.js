@@ -133,6 +133,31 @@ class NightingaleTimeVis {
       .attr('fill', '#fff')
       .attr('opacity', 0);
 
+    // Tip grab handle — visible knob at the end of the hand
+    const handTipY = -(config.clockRadius - 5);
+    this.handTip = this.handG.append('circle')
+      .attr('cx', 0).attr('cy', handTipY)
+      .attr('r', 0)
+      .attr('fill', '#fff')
+      .attr('stroke', 'rgba(255,255,255,0.4)')
+      .attr('stroke-width', 2)
+      .attr('opacity', 0)
+      .style('cursor', 'grab')
+      .style('filter', 'drop-shadow(0 0 4px rgba(255,255,255,0.7))');
+
+    // Wide invisible hit-zone around the whole hand for easier grabbing
+    this.handHitZone = this.handG.append('rect')
+      .attr('x', -14)
+      .attr('y', handTipY - 14)
+      .attr('width', 28)
+      .attr('height', Math.abs(handTipY) + 14)
+      .attr('fill', 'transparent')
+      .attr('opacity', 0)
+      .style('cursor', 'grab');
+
+    // Wire up drag on the entire handG (hit zone + tip)
+    this._setupHandDrag(clockG, cx, cy);
+
     // ── Center time display (hour label only, no delay count) ────────────────
     this.centerTime = clockG.append('text')
       .attr('x', 0).attr('y', 8)
@@ -614,6 +639,82 @@ class NightingaleTimeVis {
     }
   }
 
+  // ── Hand drag ────────────────────────────────────────────────────────────────
+  _setupHandDrag(clockG, cx, cy) {
+    let dragging = false;
+
+    const svgToClockAngle = (clientX, clientY) => {
+      const svgEl = this.svg.node();
+      const pt = svgEl.createSVGPoint();
+      pt.x = clientX; pt.y = clientY;
+      const p = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+      // angle relative to clock centre, 0 = up, clockwise
+      return Math.atan2(p.x - cx, -(p.y - cy));
+    };
+
+    const angleToHour = (angle) => {
+      // normalise to [0, 2π)
+      const norm = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      return norm / (Math.PI * 2) * 24;
+    };
+
+    const onMove = (clientX, clientY) => {
+      if (!dragging) return;
+      const angle = svgToClockAngle(clientX, clientY);
+      const rawHour = angleToHour(angle);
+      const snappedHour = Math.round(rawHour) % 24; // snap to whole hours
+
+      // Pause auto-play while dragging
+      if (this.isPlaying) this.pause();
+
+      // Seek to the snapped frame (frame = hour means petals 0..hour-1 are shown)
+      const targetFrame = snappedHour === 0 ? 0 : snappedHour;
+      this.seekTo(targetFrame, false);
+    };
+
+    const onStart = () => {
+      dragging = true;
+      this.handG.style('cursor', 'grabbing');
+      this.handTip.style('cursor', 'grabbing');
+      // Disable CSS transition so the hand follows the mouse instantly
+      this.handG.style('transition', 'none');
+    };
+
+    const onEnd = () => {
+      dragging = false;
+      this.handG.style('cursor', 'default');
+      this.handTip.style('cursor', 'grab');
+    };
+
+    // Mouse events on the handG (covers hit zone + tip)
+    this.handG.node().addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      onStart();
+    });
+
+    // Touch events
+    this.handG.node().addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      onStart();
+    }, { passive: false });
+
+    // Global move/up so drag works even if mouse leaves the element
+    const svgEl = this.svg.node();
+
+    svgEl.addEventListener('mousemove', (e) => {
+      if (dragging) onMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', onEnd);
+
+    svgEl.addEventListener('touchmove', (e) => {
+      if (dragging && e.touches[0]) {
+        e.preventDefault();
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    window.addEventListener('touchend', onEnd);
+  }
+
   updateHand(hour, animated = true) {
     const deg = (hour / 24) * 360;
     const duration = animated ? Math.max(150, (1000 / this.fps) * 0.6) : 0;
@@ -622,6 +723,7 @@ class NightingaleTimeVis {
       .style('transform', `rotate(${deg}deg)`);
     this.handLine.attr('opacity', 1);
     this.handDot.attr('opacity', 1);
+    this.handTip.attr('opacity', 1);
     return duration;
   }
 
