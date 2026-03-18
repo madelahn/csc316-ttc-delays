@@ -25,13 +25,13 @@ class NightingaleTimeVis {
     this.config = config;
     this.hourCounts = new Array(24).fill(0);
     this.maxCount = 1;
-    this.currentHour = -1;   // which hour hand is pointing at
+    this.currentHour = -1;
     this.isPlaying = false;
     this.animTimer = null;
     this.petalTimer = null;
-    this.totalFrames = 25;    // frame 0=empty hand at 0h, frames 1-24 = petals 0-23
-    this.fps = 1.5;   // hours per second
-    this.frameIdx = 0;     // 0-based playback frame
+    this.totalFrames = 25;
+    this.fps = 1.5;
+    this.frameIdx = 0;
 
     const container = d3_vis2.select(containerId);
     if (container.empty()) return;
@@ -68,9 +68,6 @@ class NightingaleTimeVis {
     merge.append('feMergeNode').attr('in', 'blur');
     merge.append('feMergeNode').attr('in', 'SourceGraphic');
 
-    // gradient for the hand — simple solid color, gradients don't work reliably on rotating lines
-
-
     // ── Clock face ───────────────────────────────────────────────────────────
     const clockG = this.svg.append('g').attr('transform', `translate(${cx},${cy})`);
     this.clockG = clockG;
@@ -84,12 +81,18 @@ class NightingaleTimeVis {
         .attr('stroke-width', 1);
     });
 
-    // inner circle background
+    // inner circle background — click to toggle play/pause
     clockG.append('circle')
       .attr('r', config.innerRadius)
       .attr('fill', '#111')
       .attr('stroke', 'rgba(255,255,255,0.15)')
-      .attr('stroke-width', 1.5);
+      .attr('stroke-width', 1.5)
+      .style('cursor', 'pointer')
+      .on('click', () => {
+        this.playOverlay.transition().duration(200).attr('opacity', 0)
+          .on('end', () => this.playOverlay.style('pointer-events', 'none'));
+        this.togglePlay();
+      });
 
     // ── 24 petal placeholders ────────────────────────────────────────────────
     this.petalG = clockG.append('g').attr('class', 'petals');
@@ -136,26 +139,69 @@ class NightingaleTimeVis {
       .attr('fill', '#fff')
       .attr('opacity', 0);
 
-    // ── Center time display ──────────────────────────────────────────────────
+    // Tip grab handle — visible knob at the end of the hand
+    const handTipY = -(config.clockRadius - 5);
+    this.handTip = this.handG.append('circle')
+      .attr('cx', 0).attr('cy', handTipY)
+      .attr('r', 0)
+      .attr('fill', '#fff')
+      .attr('stroke', 'rgba(255,255,255,0.4)')
+      .attr('stroke-width', 2)
+      .attr('opacity', 0)
+      .style('cursor', 'grab')
+      .style('filter', 'drop-shadow(0 0 4px rgba(255,255,255,0.7))');
+
+    // Wide invisible hit-zone around the whole hand for easier grabbing
+    this.handHitZone = this.handG.append('rect')
+      .attr('x', -14)
+      .attr('y', handTipY - 14)
+      .attr('width', 28)
+      .attr('height', Math.abs(handTipY) + 14)
+      .attr('fill', 'transparent')
+      .attr('opacity', 0)
+      .style('cursor', 'grab');
+
+    // Wire up drag on the entire handG (hit zone + tip)
+    this._setupHandDrag(clockG, cx, cy);
+
+    // ── Center time display (hour label only, no delay count) ────────────────
     this.centerTime = clockG.append('text')
-      .attr('x', 0).attr('y', -6)
+      .attr('x', 0).attr('y', 8)
       .attr('text-anchor', 'middle')
       .attr('font-size', '1.5rem')
       .attr('font-weight', '700')
       .attr('fill', '#fff')
       .attr('letter-spacing', '2px')
+      .style('pointer-events', 'none')
       .text('--:--');
 
-    this.centerLabel = clockG.append('text')
-      .attr('x', 0).attr('y', 16)
-      .attr('text-anchor', 'middle')
-      .attr('font-size', '0.7rem')
-      .attr('fill', 'rgba(255,255,255,0.4)')
-      .attr('letter-spacing', '1px')
-      .text('DELAYS');
+    // ── Floating tooltip (shown on petal hover) ──────────────────────────────
+    // Appended to the top-level SVG so it renders above everything
+    this.tooltip = this.svg.append('g')
+      .attr('class', 'petal-tooltip')
+      .attr('pointer-events', 'none')
+      .attr('opacity', 0);
 
-    // colour-scale legend
-    const scaleG = this.svg.append('g').attr('transform', `translate(${W / 2 - 160}, ${H - 38})`);
+    this.tooltipBg = this.tooltip.append('rect')
+      .attr('rx', 6).attr('ry', 6)
+      .attr('fill', 'rgba(20,20,20,0.92)')
+      .attr('stroke', 'rgba(255,255,255,0.18)')
+      .attr('stroke-width', 1);
+
+    this.tooltipLine1 = this.tooltip.append('text')
+      .attr('font-size', '0.78rem')
+      .attr('font-family', "'DM Mono', monospace")
+      .attr('fill', '#fff')
+      .attr('font-weight', '700');
+
+    this.tooltipLine2 = this.tooltip.append('text')
+      .attr('font-size', '0.72rem')
+      .attr('font-family', "'DM Mono', monospace")
+      .attr('fill', 'rgba(255,255,255,0.55)');
+
+    // ── Colour-scale legend ───────────────────────────────────────────────────
+    // Title sits above the bar; value labels sit below — clearly differentiated
+    const scaleG = this.svg.append('g').attr('transform', `translate(${W / 2 - 160}, ${H - 40})`);
     const scaleW = 320, scaleH = 12;
     const scaleDefs = this.svg.select('defs');
     const barGrad = scaleDefs.append('linearGradient').attr('id', 'barGrad')
@@ -163,19 +209,28 @@ class NightingaleTimeVis {
     config.palette.forEach((c, i, a) => {
       barGrad.append('stop').attr('offset', `${(i / (a.length - 1)) * 100}%`).attr('stop-color', c);
     });
+    // Title above the bar
+    scaleG.append('text')
+      .attr('x', scaleW / 2).attr('y', -8)
+      .attr('text-anchor', 'middle')
+      .attr('font-size', '0.85rem')
+      .attr('font-weight', '700')
+      .attr('letter-spacing', '0.5px')
+      .attr('fill', 'rgba(255,255,255,0.75)')
+      .text('Delay Frequency');
+    // Gradient bar
     scaleG.append('rect').attr('width', scaleW).attr('height', scaleH).attr('rx', 4)
       .attr('fill', 'url(#barGrad)').attr('opacity', 0.75);
-    scaleG.append('text').attr('x', 0).attr('y', scaleH + 16).attr('font-size', '0.7rem')
+    // Min label below bar
+    scaleG.append('text').attr('x', 0).attr('y', scaleH + 16)
+      .attr('font-size', '0.7rem')
       .attr('fill', 'rgba(255,255,255,0.4)').text('0 delays');
+    // Max label below bar
     this.maxLabel = scaleG.append('text').attr('x', scaleW).attr('y', scaleH + 16)
       .attr('font-size', '0.7rem').attr('text-anchor', 'end')
       .attr('fill', 'rgba(255,255,255,0.4)').text('…');
-    scaleG.append('text').attr('x', scaleW / 2).attr('y', scaleH + 16).attr('text-anchor', 'middle')
-      .attr('font-size', '0.7rem')
-      .attr('fill', 'rgba(255,255,255,0.4)').text('Delay frequency');
 
     // ── Rush-hour annotation (3–6 PM) ────────────────────────────────────────
-    // Bracket arc just outside the clock face spanning hours 15–18
     const rushBracketArc = d3_vis2.arc()
       .innerRadius(config.clockRadius + 8)
       .outerRadius(config.clockRadius + 14)
@@ -187,7 +242,6 @@ class NightingaleTimeVis {
       .attr('pointer-events', 'none')
       .attr('opacity', 0);
 
-    // Dashed leader line + label text (in SVG absolute space)
     const rushMidAngle = this.hourToAngle(16.5);
     const leaderR = config.clockRadius + 22;
     const leaderX = cx + Math.cos(rushMidAngle) * leaderR;
@@ -208,6 +262,51 @@ class NightingaleTimeVis {
     this.annoG.append('text')
       .attr('x', labelX).attr('y', labelY + 36)
       .text('Avoid this afternoon "trap"!');
+
+    // ── Play overlay (shown on initial load, hidden once animation starts) ───
+    const accent1 = getCSSVar('--accent1') || config.palette[0];
+    this.playOverlay = this.svg.append('g')
+      .attr('class', 'play-overlay')
+      .attr('transform', `translate(${cx},${cy})`)
+      .style('cursor', 'pointer')
+      .attr('opacity', 0); // hidden until init() reveals it
+
+    // Semi-transparent backdrop circle
+    this.playOverlay.append('circle')
+      .attr('r', config.innerRadius)
+      .attr('fill', 'rgba(0,0,0,0.55)')
+      .attr('stroke', accent1)
+      .attr('stroke-width', 2.5);
+
+    // Triangle play icon
+    this.playOverlay.append('polygon')
+      .attr('points', '-20,-24 -20,24 30,0')
+      .attr('fill', accent1)
+      .attr('transform', 'translate(4,0)');
+
+    // "Click to play" label below the circle
+    this.overlayLabel = this.playOverlay.append('text')
+      .attr('x', 0).attr('y', 88)
+      .attr('text-anchor', 'middle')
+      .attr('font-size', '0.82rem')
+      .attr('font-family', "'DM Mono', monospace")
+      .attr('letter-spacing', '1px')
+      .attr('fill', 'rgba(255,255,255,0.55)')
+
+    // Triangle icon inside the circle (swapped to ↺ in replay mode)
+    this.overlayIcon = this.playOverlay.select('polygon');
+
+    // Click handler — behaviour depends on current mode (play vs replay)
+    this._overlayMode = 'play'; // 'play' | 'replay'
+    this.playOverlay.on('click', () => {
+      this.playOverlay.transition().duration(250).attr('opacity', 0)
+        .on('end', () => this.playOverlay.style('pointer-events', 'none'));
+      if (this._overlayMode === 'replay') {
+        this.replay();
+      } else {
+        this.play();
+      }
+    });
 
     // ── Playback controls ────────────────────────────────────────────────────
     const controlsDiv = wrapper.append('div')
@@ -245,8 +344,7 @@ class NightingaleTimeVis {
       .style('align-items', 'center')
       .style('cursor', 'pointer');
 
-    // Track background
-    const trackBg = sliderWrap.append('div')
+    sliderWrap.append('div')
       .style('position', 'absolute')
       .style('left', '0').style('right', '0')
       .style('height', '4px')
@@ -254,7 +352,6 @@ class NightingaleTimeVis {
       .style('border-radius', '2px')
       .style('pointer-events', 'none');
 
-    // Filled portion
     this.trackFill = sliderWrap.append('div')
       .style('position', 'absolute')
       .style('left', '0')
@@ -264,8 +361,6 @@ class NightingaleTimeVis {
       .style('border-radius', '2px')
       .style('pointer-events', 'none');
 
-    // Draggable thumb
-    const accent1 = getCSSVar('--accent1') || config.palette[0];
     this.thumb = sliderWrap.append('div')
       .style('position', 'absolute')
       .style('left', '0%')
@@ -277,7 +372,6 @@ class NightingaleTimeVis {
       .style('cursor', 'grab')
       .style('pointer-events', 'none');
 
-    // Hidden native range input for interaction
     this.scrubber = sliderWrap.append('input')
       .attr('type', 'range')
       .attr('min', 0).attr('max', 24).attr('step', 1).attr('value', 0)
@@ -297,7 +391,6 @@ class NightingaleTimeVis {
       .style('align-items', 'center')
       .style('gap', '12px');
 
-    // Play/Pause button
     this.playBtn = btnRow.append('button')
       .style('background', 'none')
       .style('border', 'none')
@@ -308,10 +401,13 @@ class NightingaleTimeVis {
       .style('align-items', 'center')
       .html(this._playIcon());
 
-    // Use native DOM listener so it survives .html() updates
-    this.playBtn.node().addEventListener('click', () => this.togglePlay());
+    this.playBtn.node().addEventListener('click', () => {
+      // Hide overlay if still visible
+      this.playOverlay.transition().duration(200).attr('opacity', 0)
+        .on('end', () => this.playOverlay.style('pointer-events', 'none'));
+      this.togglePlay();
+    });
 
-    // Speed selector
     btnRow.append('span')
       .style('font-size', '1rem')
       .style('color', '#888')
@@ -334,7 +430,6 @@ class NightingaleTimeVis {
         .property('selected', val === 1);
     });
 
-    // replay button
     btnRow.append('button')
       .style('background', 'none')
       .style('border', 'none')
@@ -347,12 +442,13 @@ class NightingaleTimeVis {
       .on('click', () => this.replay());
 
     // ── Wire up events ────────────────────────────────────────────────────────
-    // (play button uses native addEventListener above to survive .html() updates)
-
     this.scrubber.on('input', () => {
       const val = +this.scrubber.property('value');
+      // Hide overlay when user scrubs
+      this.playOverlay.transition().duration(200).attr('opacity', 0)
+        .on('end', () => this.playOverlay.style('pointer-events', 'none'));
       this.pause();
-      this.seekTo(val, false); // instant when scrubbing
+      this.seekTo(val, false);
     });
 
     this.speedSelect.on('change', () => {
@@ -363,18 +459,16 @@ class NightingaleTimeVis {
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
-  // For D3 arc(): 0 = top, clockwise — no offset needed
   hourToArcAngle(h) {
     return (h / 24) * Math.PI * 2;
   }
 
-  // For cos/sin geometry (hand, tick marks): subtract π/2 to put 0h at top
   hourToAngle(h) {
     return (h / 24) * Math.PI * 2 - Math.PI / 2;
   }
 
   colorForHour(_h, count) {
-    const t = Math.sqrt(count / (this.maxCount || 1)); // sqrt for perceptual scaling
+    const t = Math.sqrt(count / (this.maxCount || 1));
     const palette = this.config.palette;
     const idx = Math.min(Math.floor(t * (palette.length - 1) + 0.5), palette.length - 1);
     return palette[idx];
@@ -383,18 +477,94 @@ class NightingaleTimeVis {
   _playIcon() { return `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>`; }
   _pauseIcon() { return `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`; }
 
-  _setPlayIcon() { this.playBtn.node().innerHTML = this._playIcon(); }
-  _setPauseIcon() { this.playBtn.node().innerHTML = this._pauseIcon(); }
+  _setPlayIcon() {
+    this.playBtn.node().innerHTML = this._playIcon();
+    this.centerTime.attr('fill', 'rgba(255,255,255,0.35)');
+  }
+  _setPauseIcon() {
+    this.playBtn.node().innerHTML = this._pauseIcon();
+    this.centerTime.attr('fill', '#fff');
+  }
 
   togglePlay() {
     this.isPlaying ? this.pause() : this.play();
+  }
+
+  _showReplayOverlay() {
+    this._overlayMode = 'replay';
+    // Swap triangle → ↺ text symbol
+    this.playOverlay.select('polygon').attr('opacity', 0);
+    // Remove any existing replay symbol first
+    this.playOverlay.select('.replay-symbol').remove();
+    this.playOverlay.append('text')
+      .attr('class', 'replay-symbol')
+      .attr('x', 0).attr('y', 0)
+      .attr('text-anchor', 'middle')
+      .attr('dominant-baseline', 'central')
+      .attr('font-size', '2.6rem')
+      .attr('fill', getCSSVar('--accent1') || this.config.palette[0])
+      .style('filter', 'drop-shadow(0 0 6px rgba(255,255,255,0.3))')
+      .text('↺');
+
+    this.playOverlay
+      .style('pointer-events', 'all')
+      .attr('opacity', 0)
+      .transition().duration(400).delay(300)
+      .attr('opacity', 1);
+  }
+
+  _resetOverlayToPlay() {
+    this._overlayMode = 'play';
+    this.playOverlay.select('.replay-symbol').remove();
+    this.playOverlay.select('polygon').attr('opacity', 1);
+  }
+
+  // ── Tooltip helpers ──────────────────────────────────────────────────────────
+  _showTooltip(h, count, color, svgX, svgY) {
+    const pad = { x: 10, y: 7 };
+    const line1 = `${String(h).padStart(2, '0')}:00 – ${String(h + 1).padStart(2, '0')}:00`;
+    const line2 = `${count} delay${count !== 1 ? 's' : ''}`;
+
+    this.tooltipLine1
+      .attr('x', pad.x)
+      .attr('y', pad.y + 11)
+      .attr('fill', color)
+      .text(line1);
+
+    this.tooltipLine2
+      .attr('x', pad.x)
+      .attr('y', pad.y + 11 + 18)
+      .text(line2);
+
+    const l1w = this.tooltipLine1.node().getBBox().width;
+    const l2w = this.tooltipLine2.node().getBBox().width;
+    const bw = Math.max(l1w, l2w) + pad.x * 2;
+    const bh = 11 + 18 + pad.y * 2;
+
+    this.tooltipBg
+      .attr('width', bw)
+      .attr('height', bh);
+
+    const W = this.config.width;
+    let tx = svgX + 14;
+    if (tx + bw > W - 10) tx = svgX - bw - 14;
+    let ty = svgY - bh / 2;
+    if (ty < 5) ty = 5;
+
+    this.tooltip
+      .attr('transform', `translate(${tx},${ty})`)
+      .transition().duration(150)
+      .attr('opacity', 1);
+  }
+
+  _hideTooltip() {
+    this.tooltip.transition().duration(200).attr('opacity', 0);
   }
 
   // ── Playback ─────────────────────────────────────────────────────────────────
   play() {
     clearTimeout(this.animTimer);
 
-    // restart if already at the end
     if (this.frameIdx >= this.totalFrames - 1) {
       this.frameIdx = 0;
       this.clearPetals();
@@ -403,7 +573,6 @@ class NightingaleTimeVis {
     this.isPlaying = true;
     this._setPauseIcon();
 
-    // make the current frame visible immediately
     this.seekTo(this.frameIdx);
 
     const msPerFrame = 1000 / this.fps;
@@ -418,6 +587,7 @@ class NightingaleTimeVis {
         this.isPlaying = false;
         clearTimeout(this.animTimer);
         this._setPlayIcon();
+        this._showReplayOverlay();
       }
     };
 
@@ -440,10 +610,14 @@ class NightingaleTimeVis {
     this.scrubber.property('value', 0);
     this.timeDisplay.text('0:00');
     this.centerTime.text('00:00');
-    this.centerLabel.text('press play');
-    this.updateHand(0, false); // snap, no spin-back
+    this.updateHand(0, false);
     this.annoG.attr('opacity', 0).attr('transform', 'translate(0,0)');
     this.rushBracket.attr('opacity', 0);
+    // Show the overlay again on replay — back in play mode
+    this._resetOverlayToPlay();
+    this.playOverlay
+      .style('pointer-events', 'all')
+      .transition().duration(300).attr('opacity', 1);
   }
 
   seekTo(frame, animated = true) {
@@ -452,35 +626,28 @@ class NightingaleTimeVis {
     const prevFrame = this.frameIdx;
     this.frameIdx = frame;
 
-    // If scrubbing backward, redraw from scratch
     if (prevFrame > frame) {
       this.clearPetals();
     }
 
-    // Update scrubber UI
     const pct = (frame / (this.totalFrames - 1)) * 100;
     this.scrubber.property('value', frame);
     this.trackFill.style('width', `${pct}%`);
     this.thumb.style('left', `${pct}%`);
     this.timeDisplay.text(`${frame}:00`);
 
-    // frame 0 → hand at 0h, no petals
-    // frame N (1-24) → petals for hours 0..(N-1), hand pointing at Nh (mod 24)
     if (frame === 0) {
       this.clearPetals();
       this.centerTime.text('00:00');
-      this.centerLabel.text('press play');
       this.updateHand(0, false);
     } else {
       const drawnUpTo = Math.min(frame - 1, 23);
-      const handHour = frame; // always go forward; frame 24 = 360deg = top, clockwise
+      const handHour = frame;
       this.renderPetalsUpTo(drawnUpTo);
       this.updateHand(handHour, animated);
       this.centerTime.text(`${String(Math.min(frame, 23)).padStart(2, '0')}:00`);
-      this.centerLabel.text(`${this.hourCounts[drawnUpTo]} delays`);
     }
 
-    // Show rush-hour annotation once 3 PM (frame 18) is reached
     const showAnno = frame >= 18;
     const currentOpacity = +this.annoG.attr('opacity');
     if (showAnno && currentOpacity === 0) {
@@ -514,7 +681,7 @@ class NightingaleTimeVis {
       const id = `petal-${h}`;
 
       const existing = this.petalG.select(`#${id}`);
-      if (!existing.empty()) continue; // already drawn
+      if (!existing.empty()) continue;
 
       const arc = d3_vis2.arc()
         .innerRadius(innerRadius)
@@ -529,7 +696,6 @@ class NightingaleTimeVis {
         .attr('stroke-width', 1.2)
         .attr('opacity', 0);
 
-      // Entrance animation — bar extends outward from inner ring + fade in
       path.transition().duration(450)
         .ease(d3_vis2.easeBackOut.overshoot(0.6))
         .attr('opacity', 1)
@@ -538,39 +704,123 @@ class NightingaleTimeVis {
           return t => arc.outerRadius(rInterp(t))();
         });
 
-      // Tooltip
       path.style('cursor', 'pointer')
         .on('mouseover', (event) => {
           const hsl = d3_vis2.hsl(color);
           hsl.l = Math.min(0.9, hsl.l + 0.15);
           path.attr('fill', hsl.formatHex());
+
+          const svgEl = this.svg.node();
+          const pt = svgEl.createSVGPoint();
+          pt.x = event.clientX;
+          pt.y = event.clientY;
+          const svgPt = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+
+          this._showTooltip(h, count, color, svgPt.x, svgPt.y);
           this.centerTime.text(`${String(h).padStart(2, '0')}:00`);
-          this.centerLabel.text(`${count} delays`);
+        })
+        .on('mousemove', (event) => {
+          const svgEl = this.svg.node();
+          const pt = svgEl.createSVGPoint();
+          pt.x = event.clientX;
+          pt.y = event.clientY;
+          const svgPt = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+          this._showTooltip(h, count, color, svgPt.x, svgPt.y);
         })
         .on('mouseout', () => {
           path.attr('fill', color);
-          this.centerTime.text(`${String(this.frameIdx).padStart(2, '0')}:00`);
-          this.centerLabel.text('DELAYS');
+          this._hideTooltip();
+          const displayH = Math.min(this.frameIdx, 23);
+          this.centerTime.text(`${String(displayH).padStart(2, '0')}:00`);
         });
     }
 
-    // Highlight the current (latest) petal
     if (upToHour >= 0) {
       this.petalG.selectAll('path').attr('stroke-width', 1.2);
       this.petalG.select(`#petal-${upToHour}`).attr('stroke', '#fff').attr('stroke-width', 2);
     }
   }
 
+  // ── Hand drag ────────────────────────────────────────────────────────────────
+  _setupHandDrag(clockG, cx, cy) {
+    let dragging = false;
+
+    const svgToClockAngle = (clientX, clientY) => {
+      const svgEl = this.svg.node();
+      const pt = svgEl.createSVGPoint();
+      pt.x = clientX; pt.y = clientY;
+      const p = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+      return Math.atan2(p.x - cx, -(p.y - cy));
+    };
+
+    const angleToHour = (angle) => {
+      const norm = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      return norm / (Math.PI * 2) * 24;
+    };
+
+    const onMove = (clientX, clientY) => {
+      if (!dragging) return;
+      const angle = svgToClockAngle(clientX, clientY);
+      const rawHour = angleToHour(angle);
+      const snappedHour = Math.round(rawHour) % 24;
+
+      if (this.isPlaying) this.pause();
+
+      const targetFrame = snappedHour === 0 ? 0 : snappedHour;
+      this.seekTo(targetFrame, false);
+    };
+
+    const onStart = () => {
+      dragging = true;
+      // Hide overlay when user drags the hand
+      this.playOverlay.transition().duration(200).attr('opacity', 0)
+        .on('end', () => this.playOverlay.style('pointer-events', 'none'));
+      this.handG.style('cursor', 'grabbing');
+      this.handTip.style('cursor', 'grabbing');
+      this.handG.style('transition', 'none');
+    };
+
+    const onEnd = () => {
+      dragging = false;
+      this.handG.style('cursor', 'default');
+      this.handTip.style('cursor', 'grab');
+    };
+
+    this.handG.node().addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      onStart();
+    });
+
+    this.handG.node().addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      onStart();
+    }, { passive: false });
+
+    const svgEl = this.svg.node();
+
+    svgEl.addEventListener('mousemove', (e) => {
+      if (dragging) onMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', onEnd);
+
+    svgEl.addEventListener('touchmove', (e) => {
+      if (dragging && e.touches[0]) {
+        e.preventDefault();
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    window.addEventListener('touchend', onEnd);
+  }
+
   updateHand(hour, animated = true) {
     const deg = (hour / 24) * 360;
-    // Always use the target degrees directly — never go backwards.
-    // Since hour goes 0→24 monotonically, deg goes 0→360, no wrap-around issue.
     const duration = animated ? Math.max(150, (1000 / this.fps) * 0.6) : 0;
     this.handG
       .style('transition', `transform ${duration}ms cubic-bezier(0.4, 0, 0.2, 1)`)
       .style('transform', `rotate(${deg}deg)`);
     this.handLine.attr('opacity', 1);
     this.handDot.attr('opacity', 1);
+    this.handTip.attr('opacity', 1);
     return duration;
   }
 
@@ -589,13 +839,11 @@ class NightingaleTimeVis {
     return counts;
   }
 
-  // Called when the section becomes visible
   init(data) {
     this.processData(data);
     this.pause();
     this.clearPetals();
 
-    // Reset scrubber to start
     this.frameIdx = 0;
     this.trackFill.style('width', '0%');
     this.thumb.style('left', '0%');
@@ -603,17 +851,22 @@ class NightingaleTimeVis {
     this.timeDisplay.text('0:00');
     this._setPlayIcon();
 
-    // Snap hand to 0h instantly (no transition so it doesn't spin backwards)
     this.centerTime.text('00:00');
-    this.centerLabel.text('press play');
     this.updateHand(0, false);
+
+    // Reset overlay to "play" mode and fade it in
+    this._resetOverlayToPlay();
+    this.playOverlay
+      .style('pointer-events', 'all')
+      .attr('opacity', 0)
+      .transition().duration(500).delay(150)
+      .attr('opacity', 1);
   }
 }
 
 // ── Bootstrap ────────────────────────────────────────────────────────────────
 async function initTimeDelayVis() {
   try {
-    // Inject DM Mono font
     if (!document.getElementById('dm-mono-font')) {
       const link = document.createElement('link');
       link.id = 'dm-mono-font';
@@ -643,12 +896,22 @@ async function initTimeDelayVis() {
     });
     observer.observe(vis2Section, { attributes: true, attributeFilter: ['class'] });
 
+    // ── Spacebar toggles play/pause when this section is active ──────────────
+    document.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space') return;
+      if (!vis2Section.classList.contains('active')) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      e.preventDefault();
+      visualizer.playOverlay.transition().duration(200).attr('opacity', 0)
+        .on('end', () => visualizer.playOverlay.style('pointer-events', 'none'));
+      visualizer.togglePlay();
+    });
+
     if (vis2Section.classList.contains('active')) {
       setTimeout(() => visualizer.init(data), 120);
       initialized = true;
     }
 
-    // Re-load data when year selection changes
     if (yearSelect) {
       yearSelect.addEventListener('change', async () => {
         try {
