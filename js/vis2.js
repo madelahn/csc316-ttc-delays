@@ -69,7 +69,7 @@ class NightingaleTimeVis {
     merge.append('feMergeNode').attr('in', 'SourceGraphic');
 
     // ── Clock face ───────────────────────────────────────────────────────────
-    const clockG = this.svg.append('g').attr('transform', `translate(${cx},${cy})`);
+    const clockG = this.svg.append('g').attr('transform', `translate(${cx},${cy - 8})`);
     this.clockG = clockG;
 
     // subtle rings
@@ -192,8 +192,9 @@ class NightingaleTimeVis {
       .attr('font-family', "'DM Mono', monospace")
       .attr('fill', 'rgba(255,255,255,0.55)');
 
-    // colour-scale legend
-    const scaleG = this.svg.append('g').attr('transform', `translate(${W / 2 - 160}, ${H - 38})`);
+    // ── Colour-scale legend ───────────────────────────────────────────────────
+    // Title sits above the bar; value labels sit below — clearly differentiated
+    const scaleG = this.svg.append('g').attr('transform', `translate(${W / 2 - 160}, ${H - 40})`);
     const scaleW = 320, scaleH = 12;
     const scaleDefs = this.svg.select('defs');
     const barGrad = scaleDefs.append('linearGradient').attr('id', 'barGrad')
@@ -201,16 +202,26 @@ class NightingaleTimeVis {
     config.palette.forEach((c, i, a) => {
       barGrad.append('stop').attr('offset', `${(i / (a.length - 1)) * 100}%`).attr('stop-color', c);
     });
+    // Title above the bar
+    scaleG.append('text')
+      .attr('x', scaleW / 2).attr('y', -8)
+      .attr('text-anchor', 'middle')
+      .attr('font-size', '0.85rem')
+      .attr('font-weight', '700')
+      .attr('letter-spacing', '0.5px')
+      .attr('fill', 'rgba(255,255,255,0.75)')
+      .text('Delay Frequency');
+    // Gradient bar
     scaleG.append('rect').attr('width', scaleW).attr('height', scaleH).attr('rx', 4)
       .attr('fill', 'url(#barGrad)').attr('opacity', 0.75);
-    scaleG.append('text').attr('x', 0).attr('y', scaleH + 16).attr('font-size', '0.7rem')
+    // Min label below bar
+    scaleG.append('text').attr('x', 0).attr('y', scaleH + 16)
+      .attr('font-size', '0.7rem')
       .attr('fill', 'rgba(255,255,255,0.4)').text('0 delays');
+    // Max label below bar
     this.maxLabel = scaleG.append('text').attr('x', scaleW).attr('y', scaleH + 16)
       .attr('font-size', '0.7rem').attr('text-anchor', 'end')
       .attr('fill', 'rgba(255,255,255,0.4)').text('…');
-    scaleG.append('text').attr('x', scaleW / 2).attr('y', scaleH + 16).attr('text-anchor', 'middle')
-      .attr('font-size', '0.7rem')
-      .attr('fill', 'rgba(255,255,255,0.4)').text('Delay frequency');
 
     // ── Rush-hour annotation (3–6 PM) ────────────────────────────────────────
     const rushBracketArc = d3_vis2.arc()
@@ -244,6 +255,43 @@ class NightingaleTimeVis {
     this.annoG.append('text')
       .attr('x', labelX).attr('y', labelY + 36)
       .text('Avoid this afternoon "trap"!');
+
+    // ── Play overlay (shown on initial load, hidden once animation starts) ───
+    const accent1 = getCSSVar('--accent1') || config.palette[0];
+    this.playOverlay = this.svg.append('g')
+      .attr('class', 'play-overlay')
+      .attr('transform', `translate(${cx},${cy})`)
+      .style('cursor', 'pointer')
+      .attr('opacity', 0); // hidden until init() reveals it
+
+    // Semi-transparent backdrop circle
+    this.playOverlay.append('circle')
+      .attr('r', 62)
+      .attr('fill', 'rgba(0,0,0,0.55)')
+      .attr('stroke', accent1)
+      .attr('stroke-width', 2.5);
+
+    // Triangle play icon
+    this.playOverlay.append('polygon')
+      .attr('points', '-20,-24 -20,24 30,0')
+      .attr('fill', accent1)
+      .attr('transform', 'translate(4,0)');
+
+    // "Click to play" label below the circle
+    this.playOverlay.append('text')
+      .attr('x', 0).attr('y', 88)
+      .attr('text-anchor', 'middle')
+      .attr('font-size', '0.82rem')
+      .attr('font-family', "'DM Mono', monospace")
+      .attr('letter-spacing', '1px')
+      .attr('fill', 'rgba(255,255,255,0.55)')
+
+    // Click anywhere on overlay dismisses it and starts playback
+    this.playOverlay.on('click', () => {
+      this.playOverlay.transition().duration(250).attr('opacity', 0)
+        .on('end', () => this.playOverlay.style('pointer-events', 'none'));
+      this.play();
+    });
 
     // ── Playback controls ────────────────────────────────────────────────────
     const controlsDiv = wrapper.append('div')
@@ -298,7 +346,6 @@ class NightingaleTimeVis {
       .style('border-radius', '2px')
       .style('pointer-events', 'none');
 
-    const accent1 = getCSSVar('--accent1') || config.palette[0];
     this.thumb = sliderWrap.append('div')
       .style('position', 'absolute')
       .style('left', '0%')
@@ -339,7 +386,12 @@ class NightingaleTimeVis {
       .style('align-items', 'center')
       .html(this._playIcon());
 
-    this.playBtn.node().addEventListener('click', () => this.togglePlay());
+    this.playBtn.node().addEventListener('click', () => {
+      // Hide overlay if still visible
+      this.playOverlay.transition().duration(200).attr('opacity', 0)
+        .on('end', () => this.playOverlay.style('pointer-events', 'none'));
+      this.togglePlay();
+    });
 
     btnRow.append('span')
       .style('font-size', '1rem')
@@ -377,6 +429,9 @@ class NightingaleTimeVis {
     // ── Wire up events ────────────────────────────────────────────────────────
     this.scrubber.on('input', () => {
       const val = +this.scrubber.property('value');
+      // Hide overlay when user scrubs
+      this.playOverlay.transition().duration(200).attr('opacity', 0)
+        .on('end', () => this.playOverlay.style('pointer-events', 'none'));
       this.pause();
       this.seekTo(val, false);
     });
@@ -431,7 +486,6 @@ class NightingaleTimeVis {
       .attr('y', pad.y + 11 + 18)
       .text(line2);
 
-    // Measure text to size the background rect
     const l1w = this.tooltipLine1.node().getBBox().width;
     const l2w = this.tooltipLine2.node().getBBox().width;
     const bw = Math.max(l1w, l2w) + pad.x * 2;
@@ -441,7 +495,6 @@ class NightingaleTimeVis {
       .attr('width', bw)
       .attr('height', bh);
 
-    // Position: try right of cursor, flip left if near edge
     const W = this.config.width;
     let tx = svgX + 14;
     if (tx + bw > W - 10) tx = svgX - bw - 14;
@@ -509,6 +562,10 @@ class NightingaleTimeVis {
     this.updateHand(0, false);
     this.annoG.attr('opacity', 0).attr('transform', 'translate(0,0)');
     this.rushBracket.attr('opacity', 0);
+    // Show the overlay again on replay
+    this.playOverlay
+      .style('pointer-events', 'all')
+      .transition().duration(300).attr('opacity', 1);
   }
 
   seekTo(frame, animated = true) {
@@ -595,15 +652,12 @@ class NightingaleTimeVis {
           return t => arc.outerRadius(rInterp(t))();
         });
 
-      // ── Tooltip on hover ─────────────────────────────────────────────────
       path.style('cursor', 'pointer')
         .on('mouseover', (event) => {
-          // Highlight petal
           const hsl = d3_vis2.hsl(color);
           hsl.l = Math.min(0.9, hsl.l + 0.15);
           path.attr('fill', hsl.formatHex());
 
-          // Compute SVG-space coordinates from the mouse event
           const svgEl = this.svg.node();
           const pt = svgEl.createSVGPoint();
           pt.x = event.clientX;
@@ -611,8 +665,6 @@ class NightingaleTimeVis {
           const svgPt = pt.matrixTransform(svgEl.getScreenCTM().inverse());
 
           this._showTooltip(h, count, color, svgPt.x, svgPt.y);
-
-          // Keep center clock showing current playback hour (no count text)
           this.centerTime.text(`${String(h).padStart(2, '0')}:00`);
         })
         .on('mousemove', (event) => {
@@ -626,13 +678,11 @@ class NightingaleTimeVis {
         .on('mouseout', () => {
           path.attr('fill', color);
           this._hideTooltip();
-          // Restore current playback frame hour in center
           const displayH = Math.min(this.frameIdx, 23);
           this.centerTime.text(`${String(displayH).padStart(2, '0')}:00`);
         });
     }
 
-    // Highlight the current (latest) petal
     if (upToHour >= 0) {
       this.petalG.selectAll('path').attr('stroke-width', 1.2);
       this.petalG.select(`#petal-${upToHour}`).attr('stroke', '#fff').attr('stroke-width', 2);
@@ -648,12 +698,10 @@ class NightingaleTimeVis {
       const pt = svgEl.createSVGPoint();
       pt.x = clientX; pt.y = clientY;
       const p = pt.matrixTransform(svgEl.getScreenCTM().inverse());
-      // angle relative to clock centre, 0 = up, clockwise
       return Math.atan2(p.x - cx, -(p.y - cy));
     };
 
     const angleToHour = (angle) => {
-      // normalise to [0, 2π)
       const norm = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       return norm / (Math.PI * 2) * 24;
     };
@@ -662,21 +710,21 @@ class NightingaleTimeVis {
       if (!dragging) return;
       const angle = svgToClockAngle(clientX, clientY);
       const rawHour = angleToHour(angle);
-      const snappedHour = Math.round(rawHour) % 24; // snap to whole hours
+      const snappedHour = Math.round(rawHour) % 24;
 
-      // Pause auto-play while dragging
       if (this.isPlaying) this.pause();
 
-      // Seek to the snapped frame (frame = hour means petals 0..hour-1 are shown)
       const targetFrame = snappedHour === 0 ? 0 : snappedHour;
       this.seekTo(targetFrame, false);
     };
 
     const onStart = () => {
       dragging = true;
+      // Hide overlay when user drags the hand
+      this.playOverlay.transition().duration(200).attr('opacity', 0)
+        .on('end', () => this.playOverlay.style('pointer-events', 'none'));
       this.handG.style('cursor', 'grabbing');
       this.handTip.style('cursor', 'grabbing');
-      // Disable CSS transition so the hand follows the mouse instantly
       this.handG.style('transition', 'none');
     };
 
@@ -686,19 +734,16 @@ class NightingaleTimeVis {
       this.handTip.style('cursor', 'grab');
     };
 
-    // Mouse events on the handG (covers hit zone + tip)
     this.handG.node().addEventListener('mousedown', (e) => {
       e.preventDefault();
       onStart();
     });
 
-    // Touch events
     this.handG.node().addEventListener('touchstart', (e) => {
       e.preventDefault();
       onStart();
     }, { passive: false });
 
-    // Global move/up so drag works even if mouse leaves the element
     const svgEl = this.svg.node();
 
     svgEl.addEventListener('mousemove', (e) => {
@@ -756,6 +801,13 @@ class NightingaleTimeVis {
 
     this.centerTime.text('00:00');
     this.updateHand(0, false);
+
+    // Show play overlay — fade in so it's noticeable
+    this.playOverlay
+      .style('pointer-events', 'all')
+      .attr('opacity', 0)
+      .transition().duration(500).delay(150)
+      .attr('opacity', 1);
   }
 }
 
