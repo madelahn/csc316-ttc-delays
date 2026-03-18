@@ -1,4 +1,38 @@
+/* Section Animations */
+.vis-section.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+    z-index: 2;
+}
 
+.vis-section.slide-out-left {
+    opacity: 0;
+    transform: translateX(-30%);
+}
+
+.vis-section.slide-out-right {
+    opacity: 0;
+    transform: translateX(30%);
+}
+
+.vis-section.slide-in-left {
+    opacity: 0;
+    transform: translateX(-100%);
+    visibility: visible;
+}
+
+.vis-section.slide-in-right {
+    opacity: 0;
+    transform: translateX(100%);
+    visibility: visible;
+}
+
+.no-transition {
+    transition: none !important;
+}
+
+/* Navigation Controls */
 .navigation-controls {
     display: flex;
     position: fixed;
@@ -29,14 +63,8 @@
     pointer-events: auto;
 }
 
-.nav-btn:hover:not(:disabled) {
+.nav-btn:hover {
     background-color: #b22222;
-}
-
-.nav-btn:disabled {
-    background-color: #ccc;
-    cursor: not-allowed;
-    opacity: 0.6;
 }
 
 #section-indicator {
