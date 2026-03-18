@@ -25,13 +25,13 @@ class NightingaleTimeVis {
     this.config = config;
     this.hourCounts = new Array(24).fill(0);
     this.maxCount = 1;
-    this.currentHour = -1;   // which hour hand is pointing at
+    this.currentHour = -1;
     this.isPlaying = false;
     this.animTimer = null;
     this.petalTimer = null;
-    this.totalFrames = 25;    // frame 0=empty hand at 0h, frames 1-24 = petals 0-23
-    this.fps = 1.5;   // hours per second
-    this.frameIdx = 0;     // 0-based playback frame
+    this.totalFrames = 25;
+    this.fps = 1.5;
+    this.frameIdx = 0;
 
     const container = d3_vis2.select(containerId);
     if (container.empty()) return;
@@ -67,9 +67,6 @@ class NightingaleTimeVis {
     const merge = glow.append('feMerge');
     merge.append('feMergeNode').attr('in', 'blur');
     merge.append('feMergeNode').attr('in', 'SourceGraphic');
-
-    // gradient for the hand — simple solid color, gradients don't work reliably on rotating lines
-
 
     // ── Clock face ───────────────────────────────────────────────────────────
     const clockG = this.svg.append('g').attr('transform', `translate(${cx},${cy})`);
@@ -136,9 +133,9 @@ class NightingaleTimeVis {
       .attr('fill', '#fff')
       .attr('opacity', 0);
 
-    // ── Center time display ──────────────────────────────────────────────────
+    // ── Center time display (hour label only, no delay count) ────────────────
     this.centerTime = clockG.append('text')
-      .attr('x', 0).attr('y', -6)
+      .attr('x', 0).attr('y', 8)
       .attr('text-anchor', 'middle')
       .attr('font-size', '1.5rem')
       .attr('font-weight', '700')
@@ -146,13 +143,29 @@ class NightingaleTimeVis {
       .attr('letter-spacing', '2px')
       .text('--:--');
 
-    this.centerLabel = clockG.append('text')
-      .attr('x', 0).attr('y', 16)
-      .attr('text-anchor', 'middle')
-      .attr('font-size', '0.7rem')
-      .attr('fill', 'rgba(255,255,255,0.4)')
-      .attr('letter-spacing', '1px')
-      .text('DELAYS');
+    // ── Floating tooltip (shown on petal hover) ──────────────────────────────
+    // Appended to the top-level SVG so it renders above everything
+    this.tooltip = this.svg.append('g')
+      .attr('class', 'petal-tooltip')
+      .attr('pointer-events', 'none')
+      .attr('opacity', 0);
+
+    this.tooltipBg = this.tooltip.append('rect')
+      .attr('rx', 6).attr('ry', 6)
+      .attr('fill', 'rgba(20,20,20,0.92)')
+      .attr('stroke', 'rgba(255,255,255,0.18)')
+      .attr('stroke-width', 1);
+
+    this.tooltipLine1 = this.tooltip.append('text')
+      .attr('font-size', '0.78rem')
+      .attr('font-family', "'DM Mono', monospace")
+      .attr('fill', '#fff')
+      .attr('font-weight', '700');
+
+    this.tooltipLine2 = this.tooltip.append('text')
+      .attr('font-size', '0.72rem')
+      .attr('font-family', "'DM Mono', monospace")
+      .attr('fill', 'rgba(255,255,255,0.55)');
 
     // colour-scale legend
     const scaleG = this.svg.append('g').attr('transform', `translate(${W / 2 - 160}, ${H - 38})`);
@@ -175,7 +188,6 @@ class NightingaleTimeVis {
       .attr('fill', 'rgba(255,255,255,0.4)').text('Delay frequency');
 
     // ── Rush-hour annotation (3–6 PM) ────────────────────────────────────────
-    // Bracket arc just outside the clock face spanning hours 15–18
     const rushBracketArc = d3_vis2.arc()
       .innerRadius(config.clockRadius + 8)
       .outerRadius(config.clockRadius + 14)
@@ -187,7 +199,6 @@ class NightingaleTimeVis {
       .attr('pointer-events', 'none')
       .attr('opacity', 0);
 
-    // Dashed leader line + label text (in SVG absolute space)
     const rushMidAngle = this.hourToAngle(16.5);
     const leaderR = config.clockRadius + 22;
     const leaderX = cx + Math.cos(rushMidAngle) * leaderR;
@@ -245,8 +256,7 @@ class NightingaleTimeVis {
       .style('align-items', 'center')
       .style('cursor', 'pointer');
 
-    // Track background
-    const trackBg = sliderWrap.append('div')
+    sliderWrap.append('div')
       .style('position', 'absolute')
       .style('left', '0').style('right', '0')
       .style('height', '4px')
@@ -254,7 +264,6 @@ class NightingaleTimeVis {
       .style('border-radius', '2px')
       .style('pointer-events', 'none');
 
-    // Filled portion
     this.trackFill = sliderWrap.append('div')
       .style('position', 'absolute')
       .style('left', '0')
@@ -264,7 +273,6 @@ class NightingaleTimeVis {
       .style('border-radius', '2px')
       .style('pointer-events', 'none');
 
-    // Draggable thumb
     const accent1 = getCSSVar('--accent1') || config.palette[0];
     this.thumb = sliderWrap.append('div')
       .style('position', 'absolute')
@@ -277,7 +285,6 @@ class NightingaleTimeVis {
       .style('cursor', 'grab')
       .style('pointer-events', 'none');
 
-    // Hidden native range input for interaction
     this.scrubber = sliderWrap.append('input')
       .attr('type', 'range')
       .attr('min', 0).attr('max', 24).attr('step', 1).attr('value', 0)
@@ -297,7 +304,6 @@ class NightingaleTimeVis {
       .style('align-items', 'center')
       .style('gap', '12px');
 
-    // Play/Pause button
     this.playBtn = btnRow.append('button')
       .style('background', 'none')
       .style('border', 'none')
@@ -308,10 +314,8 @@ class NightingaleTimeVis {
       .style('align-items', 'center')
       .html(this._playIcon());
 
-    // Use native DOM listener so it survives .html() updates
     this.playBtn.node().addEventListener('click', () => this.togglePlay());
 
-    // Speed selector
     btnRow.append('span')
       .style('font-size', '1rem')
       .style('color', '#888')
@@ -334,7 +338,6 @@ class NightingaleTimeVis {
         .property('selected', val === 1);
     });
 
-    // replay button
     btnRow.append('button')
       .style('background', 'none')
       .style('border', 'none')
@@ -347,12 +350,10 @@ class NightingaleTimeVis {
       .on('click', () => this.replay());
 
     // ── Wire up events ────────────────────────────────────────────────────────
-    // (play button uses native addEventListener above to survive .html() updates)
-
     this.scrubber.on('input', () => {
       const val = +this.scrubber.property('value');
       this.pause();
-      this.seekTo(val, false); // instant when scrubbing
+      this.seekTo(val, false);
     });
 
     this.speedSelect.on('change', () => {
@@ -363,18 +364,16 @@ class NightingaleTimeVis {
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
-  // For D3 arc(): 0 = top, clockwise — no offset needed
   hourToArcAngle(h) {
     return (h / 24) * Math.PI * 2;
   }
 
-  // For cos/sin geometry (hand, tick marks): subtract π/2 to put 0h at top
   hourToAngle(h) {
     return (h / 24) * Math.PI * 2 - Math.PI / 2;
   }
 
   colorForHour(_h, count) {
-    const t = Math.sqrt(count / (this.maxCount || 1)); // sqrt for perceptual scaling
+    const t = Math.sqrt(count / (this.maxCount || 1));
     const palette = this.config.palette;
     const idx = Math.min(Math.floor(t * (palette.length - 1) + 0.5), palette.length - 1);
     return palette[idx];
@@ -390,11 +389,54 @@ class NightingaleTimeVis {
     this.isPlaying ? this.pause() : this.play();
   }
 
+  // ── Tooltip helpers ──────────────────────────────────────────────────────────
+  _showTooltip(h, count, color, svgX, svgY) {
+    const pad = { x: 10, y: 7 };
+    const line1 = `${String(h).padStart(2, '0')}:00 – ${String(h + 1).padStart(2, '0')}:00`;
+    const line2 = `${count} delay${count !== 1 ? 's' : ''}`;
+
+    this.tooltipLine1
+      .attr('x', pad.x)
+      .attr('y', pad.y + 11)
+      .attr('fill', color)
+      .text(line1);
+
+    this.tooltipLine2
+      .attr('x', pad.x)
+      .attr('y', pad.y + 11 + 18)
+      .text(line2);
+
+    // Measure text to size the background rect
+    const l1w = this.tooltipLine1.node().getBBox().width;
+    const l2w = this.tooltipLine2.node().getBBox().width;
+    const bw = Math.max(l1w, l2w) + pad.x * 2;
+    const bh = 11 + 18 + pad.y * 2;
+
+    this.tooltipBg
+      .attr('width', bw)
+      .attr('height', bh);
+
+    // Position: try right of cursor, flip left if near edge
+    const W = this.config.width;
+    let tx = svgX + 14;
+    if (tx + bw > W - 10) tx = svgX - bw - 14;
+    let ty = svgY - bh / 2;
+    if (ty < 5) ty = 5;
+
+    this.tooltip
+      .attr('transform', `translate(${tx},${ty})`)
+      .transition().duration(150)
+      .attr('opacity', 1);
+  }
+
+  _hideTooltip() {
+    this.tooltip.transition().duration(200).attr('opacity', 0);
+  }
+
   // ── Playback ─────────────────────────────────────────────────────────────────
   play() {
     clearTimeout(this.animTimer);
 
-    // restart if already at the end
     if (this.frameIdx >= this.totalFrames - 1) {
       this.frameIdx = 0;
       this.clearPetals();
@@ -403,7 +445,6 @@ class NightingaleTimeVis {
     this.isPlaying = true;
     this._setPauseIcon();
 
-    // make the current frame visible immediately
     this.seekTo(this.frameIdx);
 
     const msPerFrame = 1000 / this.fps;
@@ -440,8 +481,7 @@ class NightingaleTimeVis {
     this.scrubber.property('value', 0);
     this.timeDisplay.text('0:00');
     this.centerTime.text('00:00');
-    this.centerLabel.text('press play');
-    this.updateHand(0, false); // snap, no spin-back
+    this.updateHand(0, false);
     this.annoG.attr('opacity', 0).attr('transform', 'translate(0,0)');
     this.rushBracket.attr('opacity', 0);
   }
@@ -452,35 +492,28 @@ class NightingaleTimeVis {
     const prevFrame = this.frameIdx;
     this.frameIdx = frame;
 
-    // If scrubbing backward, redraw from scratch
     if (prevFrame > frame) {
       this.clearPetals();
     }
 
-    // Update scrubber UI
     const pct = (frame / (this.totalFrames - 1)) * 100;
     this.scrubber.property('value', frame);
     this.trackFill.style('width', `${pct}%`);
     this.thumb.style('left', `${pct}%`);
     this.timeDisplay.text(`${frame}:00`);
 
-    // frame 0 → hand at 0h, no petals
-    // frame N (1-24) → petals for hours 0..(N-1), hand pointing at Nh (mod 24)
     if (frame === 0) {
       this.clearPetals();
       this.centerTime.text('00:00');
-      this.centerLabel.text('press play');
       this.updateHand(0, false);
     } else {
       const drawnUpTo = Math.min(frame - 1, 23);
-      const handHour = frame; // always go forward; frame 24 = 360deg = top, clockwise
+      const handHour = frame;
       this.renderPetalsUpTo(drawnUpTo);
       this.updateHand(handHour, animated);
       this.centerTime.text(`${String(Math.min(frame, 23)).padStart(2, '0')}:00`);
-      this.centerLabel.text(`${this.hourCounts[drawnUpTo]} delays`);
     }
 
-    // Show rush-hour annotation once 3 PM (frame 18) is reached
     const showAnno = frame >= 18;
     const currentOpacity = +this.annoG.attr('opacity');
     if (showAnno && currentOpacity === 0) {
@@ -514,7 +547,7 @@ class NightingaleTimeVis {
       const id = `petal-${h}`;
 
       const existing = this.petalG.select(`#${id}`);
-      if (!existing.empty()) continue; // already drawn
+      if (!existing.empty()) continue;
 
       const arc = d3_vis2.arc()
         .innerRadius(innerRadius)
@@ -529,7 +562,6 @@ class NightingaleTimeVis {
         .attr('stroke-width', 1.2)
         .attr('opacity', 0);
 
-      // Entrance animation — bar extends outward from inner ring + fade in
       path.transition().duration(450)
         .ease(d3_vis2.easeBackOut.overshoot(0.6))
         .attr('opacity', 1)
@@ -538,19 +570,40 @@ class NightingaleTimeVis {
           return t => arc.outerRadius(rInterp(t))();
         });
 
-      // Tooltip
+      // ── Tooltip on hover ─────────────────────────────────────────────────
       path.style('cursor', 'pointer')
         .on('mouseover', (event) => {
+          // Highlight petal
           const hsl = d3_vis2.hsl(color);
           hsl.l = Math.min(0.9, hsl.l + 0.15);
           path.attr('fill', hsl.formatHex());
+
+          // Compute SVG-space coordinates from the mouse event
+          const svgEl = this.svg.node();
+          const pt = svgEl.createSVGPoint();
+          pt.x = event.clientX;
+          pt.y = event.clientY;
+          const svgPt = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+
+          this._showTooltip(h, count, color, svgPt.x, svgPt.y);
+
+          // Keep center clock showing current playback hour (no count text)
           this.centerTime.text(`${String(h).padStart(2, '0')}:00`);
-          this.centerLabel.text(`${count} delays`);
+        })
+        .on('mousemove', (event) => {
+          const svgEl = this.svg.node();
+          const pt = svgEl.createSVGPoint();
+          pt.x = event.clientX;
+          pt.y = event.clientY;
+          const svgPt = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+          this._showTooltip(h, count, color, svgPt.x, svgPt.y);
         })
         .on('mouseout', () => {
           path.attr('fill', color);
-          this.centerTime.text(`${String(this.frameIdx).padStart(2, '0')}:00`);
-          this.centerLabel.text('DELAYS');
+          this._hideTooltip();
+          // Restore current playback frame hour in center
+          const displayH = Math.min(this.frameIdx, 23);
+          this.centerTime.text(`${String(displayH).padStart(2, '0')}:00`);
         });
     }
 
@@ -563,8 +616,6 @@ class NightingaleTimeVis {
 
   updateHand(hour, animated = true) {
     const deg = (hour / 24) * 360;
-    // Always use the target degrees directly — never go backwards.
-    // Since hour goes 0→24 monotonically, deg goes 0→360, no wrap-around issue.
     const duration = animated ? Math.max(150, (1000 / this.fps) * 0.6) : 0;
     this.handG
       .style('transition', `transform ${duration}ms cubic-bezier(0.4, 0, 0.2, 1)`)
@@ -589,13 +640,11 @@ class NightingaleTimeVis {
     return counts;
   }
 
-  // Called when the section becomes visible
   init(data) {
     this.processData(data);
     this.pause();
     this.clearPetals();
 
-    // Reset scrubber to start
     this.frameIdx = 0;
     this.trackFill.style('width', '0%');
     this.thumb.style('left', '0%');
@@ -603,9 +652,7 @@ class NightingaleTimeVis {
     this.timeDisplay.text('0:00');
     this._setPlayIcon();
 
-    // Snap hand to 0h instantly (no transition so it doesn't spin backwards)
     this.centerTime.text('00:00');
-    this.centerLabel.text('press play');
     this.updateHand(0, false);
   }
 }
@@ -613,7 +660,6 @@ class NightingaleTimeVis {
 // ── Bootstrap ────────────────────────────────────────────────────────────────
 async function initTimeDelayVis() {
   try {
-    // Inject DM Mono font
     if (!document.getElementById('dm-mono-font')) {
       const link = document.createElement('link');
       link.id = 'dm-mono-font';
@@ -648,7 +694,6 @@ async function initTimeDelayVis() {
       initialized = true;
     }
 
-    // Re-load data when year selection changes
     if (yearSelect) {
       yearSelect.addEventListener('change', async () => {
         try {
