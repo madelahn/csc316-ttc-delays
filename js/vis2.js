@@ -69,7 +69,7 @@ class NightingaleTimeVis {
     merge.append('feMergeNode').attr('in', 'SourceGraphic');
 
     // ── Clock face ───────────────────────────────────────────────────────────
-    const clockG = this.svg.append('g').attr('transform', `translate(${cx},${cy - 8})`);
+    const clockG = this.svg.append('g').attr('transform', `translate(${cx},${cy})`);
     this.clockG = clockG;
 
     // subtle rings
@@ -81,12 +81,18 @@ class NightingaleTimeVis {
         .attr('stroke-width', 1);
     });
 
-    // inner circle background
+    // inner circle background — click to toggle play/pause
     clockG.append('circle')
       .attr('r', config.innerRadius)
       .attr('fill', '#111')
       .attr('stroke', 'rgba(255,255,255,0.15)')
-      .attr('stroke-width', 1.5);
+      .attr('stroke-width', 1.5)
+      .style('cursor', 'pointer')
+      .on('click', () => {
+        this.playOverlay.transition().duration(200).attr('opacity', 0)
+          .on('end', () => this.playOverlay.style('pointer-events', 'none'));
+        this.togglePlay();
+      });
 
     // ── 24 petal placeholders ────────────────────────────────────────────────
     this.petalG = clockG.append('g').attr('class', 'petals');
@@ -166,6 +172,7 @@ class NightingaleTimeVis {
       .attr('font-weight', '700')
       .attr('fill', '#fff')
       .attr('letter-spacing', '2px')
+      .style('pointer-events', 'none')
       .text('--:--');
 
     // ── Floating tooltip (shown on petal hover) ──────────────────────────────
@@ -278,7 +285,7 @@ class NightingaleTimeVis {
       .attr('transform', 'translate(4,0)');
 
     // "Click to play" label below the circle
-    this.playOverlay.append('text')
+    this.overlayLabel = this.playOverlay.append('text')
       .attr('x', 0).attr('y', 88)
       .attr('text-anchor', 'middle')
       .attr('font-size', '0.82rem')
@@ -286,11 +293,19 @@ class NightingaleTimeVis {
       .attr('letter-spacing', '1px')
       .attr('fill', 'rgba(255,255,255,0.55)')
 
-    // Click anywhere on overlay dismisses it and starts playback
+    // Triangle icon inside the circle (swapped to ↺ in replay mode)
+    this.overlayIcon = this.playOverlay.select('polygon');
+
+    // Click handler — behaviour depends on current mode (play vs replay)
+    this._overlayMode = 'play'; // 'play' | 'replay'
     this.playOverlay.on('click', () => {
       this.playOverlay.transition().duration(250).attr('opacity', 0)
         .on('end', () => this.playOverlay.style('pointer-events', 'none'));
-      this.play();
+      if (this._overlayMode === 'replay') {
+        this.replay();
+      } else {
+        this.play();
+      }
     });
 
     // ── Playback controls ────────────────────────────────────────────────────
@@ -462,11 +477,46 @@ class NightingaleTimeVis {
   _playIcon() { return `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>`; }
   _pauseIcon() { return `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`; }
 
-  _setPlayIcon() { this.playBtn.node().innerHTML = this._playIcon(); }
-  _setPauseIcon() { this.playBtn.node().innerHTML = this._pauseIcon(); }
+  _setPlayIcon() {
+    this.playBtn.node().innerHTML = this._playIcon();
+    this.centerTime.attr('fill', 'rgba(255,255,255,0.35)');
+  }
+  _setPauseIcon() {
+    this.playBtn.node().innerHTML = this._pauseIcon();
+    this.centerTime.attr('fill', '#fff');
+  }
 
   togglePlay() {
     this.isPlaying ? this.pause() : this.play();
+  }
+
+  _showReplayOverlay() {
+    this._overlayMode = 'replay';
+    // Swap triangle → ↺ text symbol
+    this.playOverlay.select('polygon').attr('opacity', 0);
+    // Remove any existing replay symbol first
+    this.playOverlay.select('.replay-symbol').remove();
+    this.playOverlay.append('text')
+      .attr('class', 'replay-symbol')
+      .attr('x', 0).attr('y', 0)
+      .attr('text-anchor', 'middle')
+      .attr('dominant-baseline', 'central')
+      .attr('font-size', '2rem')
+      .attr('fill', getCSSVar('--accent1') || this.config.palette[0])
+      .style('filter', 'drop-shadow(0 0 6px rgba(255,255,255,0.3))')
+      .text('↺');
+
+    this.playOverlay
+      .style('pointer-events', 'all')
+      .attr('opacity', 0)
+      .transition().duration(400).delay(300)
+      .attr('opacity', 1);
+  }
+
+  _resetOverlayToPlay() {
+    this._overlayMode = 'play';
+    this.playOverlay.select('.replay-symbol').remove();
+    this.playOverlay.select('polygon').attr('opacity', 1);
   }
 
   // ── Tooltip helpers ──────────────────────────────────────────────────────────
@@ -537,6 +587,7 @@ class NightingaleTimeVis {
         this.isPlaying = false;
         clearTimeout(this.animTimer);
         this._setPlayIcon();
+        this._showReplayOverlay();
       }
     };
 
@@ -562,7 +613,8 @@ class NightingaleTimeVis {
     this.updateHand(0, false);
     this.annoG.attr('opacity', 0).attr('transform', 'translate(0,0)');
     this.rushBracket.attr('opacity', 0);
-    // Show the overlay again on replay
+    // Show the overlay again on replay — back in play mode
+    this._resetOverlayToPlay();
     this.playOverlay
       .style('pointer-events', 'all')
       .transition().duration(300).attr('opacity', 1);
@@ -802,7 +854,8 @@ class NightingaleTimeVis {
     this.centerTime.text('00:00');
     this.updateHand(0, false);
 
-    // Show play overlay — fade in so it's noticeable
+    // Reset overlay to "play" mode and fade it in
+    this._resetOverlayToPlay();
     this.playOverlay
       .style('pointer-events', 'all')
       .attr('opacity', 0)
