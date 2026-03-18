@@ -44,6 +44,73 @@ svg.append("text")
     .attr("fill", "#f3f3f3")
     .text("Number of Delays"); // Updated text
 
+// GRADIENT LEGEND 
+const legendWidth = 180;
+const legendHeight = 12;
+const padding = 15
+
+// 
+const legendSvg = d3.select("#vis1-legend")
+    .append("svg")
+    .attr("width", legendWidth + (padding * 2))
+    .attr("height", 45) // Tall enough to fit the color bar + text
+    .append("g")
+    .attr("transform", `translate(${padding}, 0)`);
+
+const defs = legendSvg.append("defs");
+const linearGradient = defs.append("linearGradient")
+    .attr("id", "vis1-gradient")
+    .attr("x1", "0%").attr("y1", "0%")
+    .attr("x2", "100%").attr("y2", "0%");
+
+// These colors MUST match your new colorScale in updateChart!
+// ONLY changing the legend colors so they match the visual of the chart
+linearGradient.append("stop").attr("offset", "0%").attr("stop-color", vis1Colour5); 
+linearGradient.append("stop").attr("offset", "50%").attr("stop-color", vis1Colour3);
+linearGradient.append("stop").attr("offset", "100%").attr("stop-color", vis1Colour); 
+
+legendSvg.append("rect")
+    .attr("width", legendWidth)
+    .attr("height", legendHeight)
+    .attr("rx", 4) 
+    .style("fill", "url(#vis1-gradient)");
+
+const legendScale = d3.scaleLinear()
+        .domain([400, globalMax]) // <-- Change the 0 to 400 here!
+        .range([0, legendWidth]);
+
+const legendAxis = d3.axisBottom(legendScale)
+    .ticks(5)
+    .tickSize(4);
+
+const legendAxisGroup = legendSvg.append("g")
+    .attr("transform", `translate(0, ${legendHeight})`)
+    .call(legendAxis);
+
+legendAxisGroup.selectAll("text")
+    .style("fill", "#f3f3f3")
+    .style("font-size", "10px");
+
+legendAxisGroup.selectAll(".domain").style("stroke", "none"); 
+legendAxisGroup.selectAll(".tick line").style("stroke", "#f3f3f3");
+
+legendSvg.append("text")
+    .attr("x", 0)
+    .attr("y", legendHeight + 25)
+    .attr("font-size", "10px")
+    .attr("fill", "#f3f3f3")
+    .style("text-anchor", "start")
+    .text("Fewer Delays");
+
+legendSvg.append("text")
+    .attr("x", legendWidth)
+    .attr("y", legendHeight + 25)
+    .attr("font-size", "10px")
+    .attr("fill", "#f3f3f3")
+    .style("text-anchor", "end")
+    .text("More Delays");
+
+
 const yAxisGroup = svg.append("g");
 
 // Group to hold the bars, line, and text labels
@@ -105,9 +172,12 @@ function updateChart(data, year) {
     // Animate the Y-Axis
     yAxisGroup.transition().duration(750).call(d3.axisLeft(yScale));
 
+    const minBaseline = 400; // Shift the start of the spectrum
+
     const colorScale = d3.scaleLinear()
-        .domain([0, globalMax / 2, globalMax])
-        .range([vis1Colour, vis1Colour4, vis1Colour]);
+        .domain([minBaseline, (minBaseline + globalMax) / 2, globalMax])
+        .range([vis1Colour5, vis1Colour3, vis1Colour])
+        .clamp(true); // Prevents colors from breaking if a value drops below 400
 
     // Data Join for Rectangles (Bars)
     barsGroup.selectAll("rect")
