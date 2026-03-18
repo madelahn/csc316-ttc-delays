@@ -273,7 +273,7 @@ class NightingaleTimeVis {
 
     // Semi-transparent backdrop circle
     this.playOverlay.append('circle')
-      .attr('r', 62)
+      .attr('r', config.innerRadius)
       .attr('fill', 'rgba(0,0,0,0.55)')
       .attr('stroke', accent1)
       .attr('stroke-width', 2.5);
@@ -501,7 +501,7 @@ class NightingaleTimeVis {
       .attr('x', 0).attr('y', 0)
       .attr('text-anchor', 'middle')
       .attr('dominant-baseline', 'central')
-      .attr('font-size', '2rem')
+      .attr('font-size', '2.6rem')
       .attr('fill', getCSSVar('--accent1') || this.config.palette[0])
       .style('filter', 'drop-shadow(0 0 6px rgba(255,255,255,0.3))')
       .text('↺');
@@ -895,6 +895,17 @@ async function initTimeDelayVis() {
       }
     });
     observer.observe(vis2Section, { attributes: true, attributeFilter: ['class'] });
+
+    // ── Spacebar toggles play/pause when this section is active ──────────────
+    document.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space') return;
+      if (!vis2Section.classList.contains('active')) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      e.preventDefault();
+      visualizer.playOverlay.transition().duration(200).attr('opacity', 0)
+        .on('end', () => visualizer.playOverlay.style('pointer-events', 'none'));
+      visualizer.togglePlay();
+    });
 
     if (vis2Section.classList.contains('active')) {
       setTimeout(() => visualizer.init(data), 120);
