@@ -145,7 +145,7 @@ em {
 }
 
 .card {
-    background: white;
+    background: #1a1a1e;
     font-size: 1.2rem;
     border-radius: 16px;
     padding: 2rem 3rem;
@@ -164,7 +164,7 @@ em {
 
 .card h3 {
     margin: 0;
-    color: #333;
+    color: #fff;
     text-align: center;
     font-size: 1.5rem;
     font-style: normal;
@@ -220,7 +220,11 @@ em {
     padding: 0 3rem;
     position: relative;
     line-height: 1.6;
-    color: black;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.card-list li strong {
+    color: var(--accent1);
 }
 
 .control-group {
