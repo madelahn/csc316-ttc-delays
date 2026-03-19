@@ -45,15 +45,17 @@ svg.append("text")
     .text("Number of Delays"); // Updated text
 
 // GRADIENT LEGEND 
-const legendWidth = 180;
-const legendHeight = 12;
+const legendWidth = 280;
+const legendHeight = 18;
 const padding = 15
 
-// 
+//
 const legendSvg = d3.select("#vis1-legend")
     .append("svg")
     .attr("width", legendWidth + (padding * 2))
-    .attr("height", 45) // Tall enough to fit the color bar + text
+    .attr("height", 60)
+    .style("display", "block")
+    .style("margin", "0 auto")
     .append("g")
     .attr("transform", `translate(${padding}, 0)`);
 
@@ -81,7 +83,7 @@ const legendScale = d3.scaleLinear()
 
 const legendAxis = d3.axisBottom(legendScale)
     .ticks(5)
-    .tickSize(4);
+    .tickSize(5);
 
 const legendAxisGroup = legendSvg.append("g")
     .attr("transform", `translate(0, ${legendHeight})`)
@@ -89,23 +91,23 @@ const legendAxisGroup = legendSvg.append("g")
 
 legendAxisGroup.selectAll("text")
     .style("fill", "#f3f3f3")
-    .style("font-size", "10px");
+    .style("font-size", "12px");
 
 legendAxisGroup.selectAll(".domain").style("stroke", "none"); 
 legendAxisGroup.selectAll(".tick line").style("stroke", "#f3f3f3");
 
 legendSvg.append("text")
     .attr("x", 0)
-    .attr("y", legendHeight + 25)
-    .attr("font-size", "10px")
+    .attr("y", legendHeight + 38)
+    .attr("font-size", "12px")
     .attr("fill", "#f3f3f3")
     .style("text-anchor", "start")
     .text("Fewer Delays");
 
 legendSvg.append("text")
     .attr("x", legendWidth)
-    .attr("y", legendHeight + 25)
-    .attr("font-size", "10px")
+    .attr("y", legendHeight + 38)
+    .attr("font-size", "12px")
     .attr("fill", "#f3f3f3")
     .style("text-anchor", "end")
     .text("More Delays");

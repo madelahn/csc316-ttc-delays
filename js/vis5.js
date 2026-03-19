@@ -114,8 +114,7 @@ function buildDOM() {
     .style("gap", "15px");
 
   sectionText.append("h2")
-    .text("And where do the delays occur?")
-    .style("margin", "0");
+    .text("Where do the Delays Occur?")
 
   sectionText
     .append("p")
