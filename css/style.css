@@ -240,6 +240,27 @@ select {
     margin-left: 0.5rem;
 }
 
+.view-btn {
+    cursor: pointer;
+    padding: 0.4rem 1.1rem;
+    font-size: 1.3rem;
+    border: 1px solid var(--accent1);
+    background-color: transparent;
+    color: var(--accent1);
+    border-radius: 16px;
+    margin: 0 0.25rem;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.view-btn.active {
+    background-color: var(--accent1);
+    color: #1a1a1a;
+}
+
+.view-btn:hover:not(.active) {
+    background-color: rgba(248, 195, 0, 0.15);
+}
+
 label, .vis-title {
     font-size: 1.5rem;
 }
