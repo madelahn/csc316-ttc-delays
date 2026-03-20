@@ -114,8 +114,7 @@ function buildDOM() {
     .style("gap", "15px");
 
   sectionText.append("h2")
-    .text("And where do the delays occur?")
-    .style("margin", "0");
+    .text("Where do the Delays Occur?")
 
   sectionText
     .append("p")
@@ -1119,27 +1118,36 @@ function buildControls(map) {
     .style("display", "flex")
     .style("align-items", "center")
     .style("gap", "10px");
-  const btnPrevYear = yearDiv
-    .append("button")
-    .text("<")
-    .style("padding", "5px 10px");
+  const _yearBtnStyle = (btn) => btn
+    .style("padding", "0.4rem 0.9rem")
+    .style("background", "#f8c300")
+    .style("color", "#000")
+    .style("border", "1px solid #f8c300")
+    .style("border-radius", "16px")
+    .style("cursor", "pointer")
+    .style("font-weight", "bold")
+    .style("font-size", "1rem");
+  const btnPrevYear = _yearBtnStyle(yearDiv.append("button").text("<"));
   const lblYear = yearDiv
     .append("span")
     .text(selectedYear)
     .style("font-weight", "bold")
+    .style("color", "#fff")
     .style("width", "40px")
     .style("text-align", "center");
-  const btnNextYear = yearDiv
-    .append("button")
-    .text(">")
-    .style("padding", "5px 10px");
+  const btnNextYear = _yearBtnStyle(yearDiv.append("button").text(">"));
+
+  const _setYearBtnDisabled = (btn, disabled) => {
+    btn.property("disabled", disabled)
+      .style("background", disabled ? "#555" : "#f8c300")
+      .style("border-color", disabled ? "#555" : "#f8c300")
+      .style("color", disabled ? "#999" : "#000")
+      .style("cursor", disabled ? "default" : "pointer");
+  };
 
   const syncYearUI = () => {
-    btnPrevYear.property("disabled", currentYearIndex === 0);
-    btnNextYear.property(
-      "disabled",
-      currentYearIndex === yearOptions.length - 1,
-    );
+    _setYearBtnDisabled(btnPrevYear, currentYearIndex === 0);
+    _setYearBtnDisabled(btnNextYear, currentYearIndex === yearOptions.length - 1);
     lblYear.text(yearOptions[currentYearIndex]);
   };
   syncYearUI();
@@ -1225,7 +1233,13 @@ function buildControls(map) {
     }
 
     const stateDisplay = wrapper.append("span").text(formatLabel(initialVal)).style("width", "50px").style("text-align", "right");
-    const playBtn = wrapper.append("button").text("▶️");
+    const _playIconSVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+    const _pauseIconSVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+    const playBtn = wrapper.append("button")
+      .style("display", "flex").style("align-items", "center").style("justify-content", "center")
+      .style("padding", "0.4rem 0.7rem").style("background", "#f8c300").style("color", "#000")
+      .style("border", "1px solid #f8c300").style("border-radius", "16px").style("cursor", "pointer")
+      .html(_playIconSVG);
 
     input.on("input", function() {
       const val = parseInt(this.value);
@@ -1251,10 +1265,10 @@ function buildControls(map) {
       if (timer) {
         clearInterval(timer);
         timer = null;
-        playBtn.text("▶️");
+        playBtn.html(_playIconSVG);
         input.property("disabled", false);
       } else {
-        playBtn.text("⏸️");
+        playBtn.html(_pauseIconSVG);
         input.property("disabled", true);
         snapToNext(); 
         timer = setInterval(snapToNext, 1500); 
@@ -1315,17 +1329,19 @@ function buildControls(map) {
     .style("justify-content", "space-between")
     .style("align-items", "center")
     .style("cursor", "pointer")
-    .style("background", "white")
-    .style("color", "black")
-    .style("padding", "8px 12px")
-    .style("border", "1px solid #ccc")
-    .style("border-radius", "4px");
+    .style("background", "#f8c300")
+    .style("color", "#000")
+    .style("padding", "0.4rem 1rem")
+    .style("border", "1px solid #f8c300")
+    .style("border-radius", "16px 16px 0 0");
 
   searchHeader
     .append("span")
     .text("Search Station")
     .style("font-weight", "bold");
-  const caret = searchHeader.append("span").text("▼");
+  const _caretDownSVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>`;
+  const _caretUpSVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>`;
+  const caret = searchHeader.append("span").style("display", "flex").style("align-items", "center").html(_caretDownSVG);
 
   const deselectBtn = searchTopRow
     .append("button")
@@ -1333,10 +1349,10 @@ function buildControls(map) {
     .text("Clear")
     .style("padding", "8px 12px")
     .style("cursor", "pointer")
-    .style("border", "1px solid #ccc")
-    .style("border-radius", "4px")
-    .style("background", "#dc3545")
-    .style("color", "white")
+    .style("border", "1px solid #dc3545")
+    .style("border-radius", "16px")
+    .style("background", "transparent")
+    .style("color", "#dc3545")
     .style("font-weight", "bold")
     .style("display", "none")
     .on("click", () => {
@@ -1354,12 +1370,12 @@ function buildControls(map) {
     .style("top", "100%")
     .style("left", "0")
     .style("width", "100%")
-    .style("background", "white")
-    .style("border", "1px solid #ccc")
+    .style("background", "#1a1a1e")
+    .style("border", "1px solid #f8c300")
     .style("border-top", "none")
     .style("border-radius", "0 0 4px 4px")
     .style("z-index", "1000")
-    .style("box-shadow", "0 4px 6px rgba(0,0,0,0.1)")
+    .style("box-shadow", "0 4px 12px rgba(0,0,0,0.5)")
     .style("padding", "10px")
     .style("box-sizing", "border-box")
     .style("display", "none");
@@ -1368,7 +1384,7 @@ function buildControls(map) {
   const toggleDropdown = (forceState) => {
     isDropdownOpen = forceState !== undefined ? forceState : !isDropdownOpen;
     dropdownContainer.style("display", isDropdownOpen ? "block" : "none");
-    caret.text(isDropdownOpen ? "▲" : "▼");
+    caret.html(isDropdownOpen ? _caretUpSVG : _caretDownSVG);
   };
 
   searchHeader.on("click", () => toggleDropdown());
@@ -1381,7 +1397,10 @@ function buildControls(map) {
     .style("box-sizing", "border-box")
     .style("padding", "5px")
     .style("margin-bottom", "10px")
-    .style("color", "black");
+    .style("background", "#111")
+    .style("color", "#fff")
+    .style("border", "1px solid #444")
+    .style("border-radius", "3px");
 
   const resultsDiv = dropdownContainer
     .append("div")
@@ -1411,9 +1430,9 @@ function buildControls(map) {
       .append("div")
       .attr("class", "search-item")
       .style("padding", "5px")
-      .style("border-bottom", "1px solid #eee")
+      .style("border-bottom", "1px solid #333")
       .style("cursor", "pointer")
-      .style("color", "black")
+      .style("color", "#fff")
       .on("click", (e, d) => {
         selectedStation = selectedStation === d.name ? null : d.name;
         const { highlights } = getHighlightInfo(rawDelayData);
@@ -1425,11 +1444,11 @@ function buildControls(map) {
       })
       .merge(items)
       .style("background-color", (d) =>
-        d.name === selectedStation ? "#e0e0e0" : "transparent",
+        d.name === selectedStation ? "rgba(248,195,0,0.15)" : "transparent",
       )
       .html(
         (d) =>
-          `<strong>${sentence_case(d.name)}</strong> <span style="font-size:0.8em; color:gray">(${d.lines.join(", ")})</span><br/>${d.minutesLost} mins lost`,
+          `<strong>${sentence_case(d.name)}</strong> <span style="font-size:0.8em; color:#f8c300">(${d.lines.join(", ")})</span><br/>${d.minutesLost} mins lost`,
       );
 
     items.exit().remove();

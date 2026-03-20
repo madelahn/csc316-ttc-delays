@@ -82,7 +82,10 @@ function updateNavigation(direction) {
 	window.scrollTo(0, 0);
 
 	// Adjust container height
-	mainContainer.style.height = newSection.scrollHeight + 'px';
+	const sectionHeight = newSection.dataset.navHidden
+		? window.innerHeight
+		: newSection.scrollHeight;
+	mainContainer.style.height = sectionHeight + 'px';
 
 	// Reset classes
 	sections.forEach(s =>
@@ -117,8 +120,8 @@ function updateNavigation(direction) {
 		if (oldSection !== newSection) oldSection.style.display = 'none';
 	}, 600);
 
-	prevBtn.disabled = currentSection === 0;
-	nextBtn.disabled = currentSection === sections.length - 1;
+	prevBtn.style.visibility = currentSection === 0 ? 'hidden' : 'visible';
+	nextBtn.style.visibility = currentSection === sections.length - 1 ? 'hidden' : 'visible';
 
 	const indexItems = document.querySelectorAll('.section-index-item');
 	indexItems.forEach((item) => {
@@ -133,6 +136,15 @@ prevBtn.addEventListener('click', () => {
 
 nextBtn.addEventListener('click', () => {
 	goToSection(currentSection + 1, 'next');
+});
+
+
+document.addEventListener('keydown', (e) => {
+	if (e.key === 'ArrowRight') {
+		goToSection(currentSection + 1, 'next');
+	} else if (e.key === 'ArrowLeft') {
+		goToSection(currentSection - 1, 'prev');
+	}
 });
 
 
@@ -161,14 +173,16 @@ function init() {
 				});
 			});
 
-			mainContainer.style.height = section.scrollHeight + 'px';
+			mainContainer.style.height = (section.dataset.navHidden
+				? window.innerHeight
+				: section.scrollHeight) + 'px';
 		} else {
 			section.style.display = 'none';
 		}
 	});
 
-	prevBtn.disabled = currentSection === 0;
-	nextBtn.disabled = currentSection === sections.length - 1;
+	prevBtn.style.visibility = currentSection === 0 ? 'hidden' : 'visible';
+	nextBtn.style.visibility = currentSection === sections.length - 1 ? 'hidden' : 'visible';
 
 	const indexItems = document.querySelectorAll('.section-index-item');
 	indexItems.forEach((item) => {
