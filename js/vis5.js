@@ -342,11 +342,16 @@ function buildDOM() {
       sidebarToggleBtn.style("display", "block");
     }
 
-    // Dodging zoom controls
-    if (isSidebarOpen && currentSide === "left") {
-      d3.select("#vis5-zoom-controls").style("left", "auto").style("right", "20px");
+    // Dynamic Zoom Controls Logic
+    const zc = d3.select("#vis5-zoom-controls");
+    if (isSidebarOpen) {
+      if (currentSide === "left") {
+        zc.style("left", "auto").style("right", "20px").style("flex-direction", "column");
+      } else {
+        zc.style("left", "20px").style("right", "auto").style("flex-direction", "column");
+      }
     } else {
-      d3.select("#vis5-zoom-controls").style("left", "20px").style("right", "auto");
+      zc.style("left", "auto").style("right", "20px").style("flex-direction", "row");
     }
 
     if (window.vis5MapInstance) window.vis5MapInstance.updateCursor();
@@ -448,9 +453,12 @@ class SubwayVisualizer {
       .style("height", "auto")
       .style("display", "block")
       .style("margin", "auto")
-      .style("background", this.backgroundColor);
+      .style("background", this.backgroundColor)
+      .style("touch-action", "none"); // Mitigate scroll jump and native zooming actions
 
-    this.mainGroup = this.svg.append("g").attr("class", "main-zoom-group");
+    this.mainGroup = this.svg.append("g")
+      .attr("class", "main-zoom-group")
+      .style("will-change", "transform"); // Hardware acceleration optimization for zoom dragging
 
     // Setting up the zoom configuration
     this.zoom = d3.zoom()
@@ -530,7 +538,7 @@ class SubwayVisualizer {
     if (selectedHour !== -1) {
       const h1 = selectedHour.toString().padStart(2, '0');
       const h2 = (selectedHour + 1).toString().padStart(2, '0');
-      hourContext = `, [${h1}:00 to ${h2}:00 only]`;
+      hourContext = `, ${h1}:00 to ${h2}:00 only`;
     }
 
     let days = 365;
@@ -1381,12 +1389,13 @@ function buildControls(map) {
     .attr("id", "vis5-zoom-controls")
     .style("position", "absolute")
     .style("bottom", "20px")
-    .style("left", "20px")
+    .style("left", "auto")
+    .style("right", "20px")
     .style("display", "flex")
-    .style("flex-direction", "column")
+    .style("flex-direction", "row")
     .style("gap", "5px")
     .style("z-index", "1000")
-    .style("transition", "left 0.4s, right 0.4s"); // Smooth transition when matching sidebar
+    .style("transition", "left 0.4s, right 0.4s, flex-direction 0.4s"); // Smooth transition when matching sidebar
 
   zoomControls.append("button")
     .html('<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2Z"/></svg>')
@@ -1634,7 +1643,7 @@ function buildControls(map) {
     12,
     1,
     selectedMonth,
-    (val) => val === 0 ? "All" : d3.timeFormat("%b")(new Date(2000, val - 1, 1)),
+    (val) => val === 0 ? "All" : d3.timeFormat("%b")(new Date(2000, val - 1, 1)), // 3 letters here
     3,
     (val) => {
       selectedMonth = val;

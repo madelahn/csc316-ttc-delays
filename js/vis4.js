@@ -190,8 +190,8 @@
                 yHeight = 100;
             }
 
-            const scaleX = d3.scaleBand().domain(currentOrder).range([0, size]).padding(0.05);
-            const scaleY = d3.scaleBand().domain(yDomain).range([0, yHeight]).padding(0.05);
+            const scaleX = d3.scaleBand().domain(currentOrder).range([0, size]).padding(0);
+            const scaleY = d3.scaleBand().domain(yDomain).range([0, yHeight])  .padding(0);
 
             // Continuous sqrt scale: spreads low values apart for readability,
             // compresses high outliers — same yellow→orange→red palette
@@ -215,6 +215,8 @@
                 .attr("y", d => scaleY(d.source))
                 .attr("width", scaleX.bandwidth())
                 .attr("height", scaleY.bandwidth())
+                .style("stroke", "#111118")   // Match your ZERO_COLOR or page background
+                .style("stroke-width", "2px") // Adjust this for your preferred gap size
                 .style("fill", d => getCellColor(d))
                 .on("mouseover", function(_event, d) {
                     // Crosshair highlight

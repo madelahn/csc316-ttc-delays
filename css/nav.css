@@ -1,4 +1,7 @@
 /* Section Animations */
+
+
+
 .vis-section.active {
     opacity: 1;
     transform: translateX(0);
@@ -36,20 +39,22 @@
 .navigation-controls {
     display: flex;
     position: fixed;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
     width: 100%;
     bottom: 0;
+    padding: 1.5rem 0;
     z-index: 100;
     box-sizing: border-box;
-    background: linear-gradient(to bottom, transparent, #0C0C0E 60%);
-    padding-top: 3rem;
+    /* background: linear-gradient(to bottom, transparent, #0C0C0E 60%); */
+    background-color: #0C0C0E;
+    /* padding-top: 3rem; */
     pointer-events: none;
 }
 
 .nav-btn {
     display: flex;
-    margin: 24px;
+    margin: 0 16px;
     padding: 14px;
     font-size: 16px;
     font-weight: 500;
@@ -81,7 +86,7 @@
     gap: 0.5rem;
     align-items: center;
     justify-content: center;
-    flex: 1;
+    /* flex: 1; */
 }
 
 .section-index-item {
