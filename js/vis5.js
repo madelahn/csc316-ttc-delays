@@ -88,6 +88,9 @@ let selectedHour = -1;
 let selectedCauses = ["equipment issue", "employee issue", "passenger issue"];
 let selectedStation = null;
 
+// File-scoped toggle reference to control sidebar
+let toggleSidebar = () => {};
+
 const sentence_case = (text) => {
   if (!text) return "";
   return text
@@ -107,54 +110,133 @@ function buildDOM() {
   const container = d3.select("#vis5-container");
   container.html(""); 
 
-  const sectionText = container.append("div").attr("class", "section-text")
+  // Top header block configured for standard horizontal flexbox default (collapses to column on mobile)
+  const headerFlex = container.append("div")
     .style("display", "flex")
-    .style("align-items", "baseline")
     .style("flex-wrap", "wrap")
+    .style("gap", "30px")
+    .style("margin-bottom", "20px")
+    .style("align-items", "flex-start");
+
+  // Left column: Text Content + Causes options
+  const textCol = headerFlex.append("div")
+    .style("flex", "1 1 350px")
+    .style("display", "flex")
+    .style("flex-direction", "column")
     .style("gap", "15px");
 
-  sectionText.append("h2")
+  textCol.append("h2")
     .text("Where do the Delays Occur?")
-
-  sectionText
-    .append("p")
-    .text("Some parts of the TTC subway network are more prone to delays than others. You can see which stations get the most delays. If your commute passes a weak point, plan ahead.")
     .style("margin", "0");
 
-  container
-    .append("div")
-    .attr("id", "vis5-top-controls")
-    .style("margin-top", "20px")
-    .style("margin-bottom", "15px");
+  textCol.append("p")
+    .text("Some parts of the TTC subway network are more prone to delays than others. You can see which stations get the most delays. If your commute passes a weak point, plan ahead.")
+    .style("margin", "0");
+  
+  textCol.append("div").attr("id", "vis5-causes-col");
 
-  const mainLayout = container
-    .append("div")
-    .style("display", "flex")
-    .style("flex-wrap", "wrap")
-    .style("gap", "20px");
-
-  const leftPanel = mainLayout
-    .append("div")
-    .attr("id", "vis5-left-controls")
-    .style("flex", "1")
-    .style("min-width", "300px")
-    .style("padding-left", "15px") 
+  // Right column: User interactive controls
+  headerFlex.append("div")
+    .attr("id", "vis5-controls-col")
+    .style("flex", "1 1 400px")
     .style("display", "flex")
     .style("flex-direction", "column")
-    .style("gap", "20px");
+    .style("gap", "15px");
 
-  leftPanel
-    .append("div")
+  // Bottom Wrapper: Visualisation & Collapsible Sidebar Panel
+  const mapWrapper = container.append("div")
+    .style("position", "relative")
+    .style("width", "100%")
+    .style("background", "#f9f9f9")
+    .style("border-radius", "8px")
+    .style("overflow", "hidden");
+
+  // External SVGs loaded as images to replace Emojis and hardcoded `<svg>` strings
+  const _barChartSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/bar-chart-fill.svg" width="16" height="16" alt="Chart" style="vertical-align: middle; margin-right: 6px;" />';
+  
+  const sidebarToggleBtn = mapWrapper.append("button")
+    .attr("id", "vis5-sidebar-toggle")
+    .html(_barChartSVG + "Show Analytics")
+    .style("position", "absolute")
+    .style("top", "20px")
+    .style("right", "20px")
+    .style("z-index", "1001")
+    .style("padding", "10px 16px")
+    .style("background", "#f8c300")
+    .style("color", "#000")
+    .style("border", "1px solid #f8c300")
+    .style("border-radius", "20px")
+    .style("cursor", "pointer")
+    .style("font-weight", "bold")
+    .style("box-shadow", "0 4px 6px rgba(0,0,0,0.1)");
+
+  // Append Main Visualisation Node
+  mapWrapper.append("div").attr("id", "vis5").attr("class", "vis");
+
+  // Side bar creation (Max size capped based on em width standard matching h4 fonts inside charts)
+  const sidebar = mapWrapper.append("div")
+    .attr("id", "vis5-sidebar")
+    .style("position", "absolute")
+    .style("top", "0")
+    .style("right", "0")
+    .style("width", "90%")
+    .style("max-width", "25em") 
+    .style("height", "100%")
+    .style("background", "rgba(255, 255, 255, 0.96)")
+    .style("box-shadow", "-4px 0 12px rgba(0,0,0,0.15)")
+    .style("transform", "translateX(105%)")
+    .style("transition", "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)")
+    .style("z-index", "1002")
+    .style("display", "flex")
+    .style("flex-direction", "column");
+
+  const sidebarHeader = sidebar.append("div")
+    .style("display", "flex")
+    .style("justify-content", "space-between")
+    .style("align-items", "center")
+    .style("padding", "15px 20px")
+    .style("border-bottom", "1px solid #eee")
+    .style("background", "#fff");
+
+  sidebarHeader.append("h3")
+    .text("Delay Analytics")
+    .style("margin", "0")
+    .style("font-size", "1.2rem");
+
+  const _closeIconSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/x-lg.svg" width="16" height="16" alt="Close" />';
+  sidebarHeader.append("button")
+    .attr("id", "vis5-close-sidebar")
+    .html(_closeIconSVG)
+    .style("background", "transparent")
+    .style("border", "none")
+    .style("cursor", "pointer")
+    .style("padding", "5px")
+    .style("display", "flex");
+
+  sidebar.append("div")
     .attr("id", "vis5-histograms")
+    .style("flex", "1")
+    .style("overflow-y", "auto")
+    .style("padding", "20px")
     .style("display", "flex")
     .style("flex-direction", "column")
     .style("gap", "20px");
 
-  const rightPanel = mainLayout
-    .append("div")
-    .style("flex", "2.5")
-    .style("min-width", "400px");
-  rightPanel.append("div").attr("id", "vis5").attr("class", "vis");
+  let isSidebarOpen = false;
+  toggleSidebar = (force) => {
+    isSidebarOpen = force !== undefined ? force : !isSidebarOpen;
+    sidebar.style("transform", isSidebarOpen ? "translateX(0)" : "translateX(105%)");
+    sidebarToggleBtn.style("display", isSidebarOpen ? "none" : "block");
+  };
+
+  sidebarToggleBtn.on("click", () => toggleSidebar(true));
+  d3.select("#vis5-close-sidebar").on("click", () => toggleSidebar(false));
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && isSidebarOpen) {
+      toggleSidebar(false);
+    }
+  });
 
   if (d3.select("#vis5-tooltip").empty()) {
     d3.select("body")
@@ -225,7 +307,6 @@ class SubwayVisualizer {
     this.padding = options.padding || 50;
     this.lineThickness = options.lineThickness || 4;
     this.dotRadius = options.dotRadius || 4;
-    // this.fontFamily = options.fontFamily || "sans-serif";
     this.backgroundColor = options.backgroundColor || "#f9f9f9";
     this.textColor = options.textColor || "black";
 
@@ -262,7 +343,22 @@ class SubwayVisualizer {
     const minutes = this.delayLookup.get(stationName) || 0;
     const tooltip = d3.select("#vis5-tooltip");
 
-    tooltip.html(`<strong>${sentence_case(stationName)}</strong><br/>${minutes} mins lost`);
+    let timeContext = "";
+    if (selectedMonth !== 0) {
+      const monthName = d3.timeFormat("%B")(new Date(2000, selectedMonth - 1, 1));
+      timeContext = ` (in ${monthName} ${selectedYear})`;
+    } else {
+      timeContext = ` (in ${selectedYear})`;
+    }
+
+    let hourContext = "";
+    if (selectedHour !== -1) {
+      const h1 = selectedHour.toString().padStart(2, '0');
+      const h2 = (selectedHour + 1).toString().padStart(2, '0');
+      hourContext = `, [${h1}:00 to ${h2}:00 only]`;
+    }
+
+    tooltip.html(`<strong>${sentence_case(stationName)}</strong><br/>${minutes} minutes lost${timeContext}${hourContext}`);
 
     tooltip.style("opacity", 0.01);
     const tNode = tooltip.node();
@@ -985,7 +1081,7 @@ async function updateHistograms() {
       .attr("height", (d) => y(d[0]) - y(d[1]))
       .attr("width", x.bandwidth())
       .append("title")
-      .text((d) => `${d[1] - d[0]} mins lost (${sentence_case(d.cause)})`); 
+      .text((d) => `${d[1] - d[0]} minutes lost (${sentence_case(d.cause)})`); 
 
     const xAxis = d3.axisBottom(x).tickFormat(formatLabel);
     
@@ -1059,18 +1155,10 @@ async function updateHistograms() {
 }
 
 function buildControls(map) {
-  const topContainer = d3.select("#vis5-top-controls");
-
-  // Explicitly remove these blocks by their ID to guarantee they never duplicate.
-  d3.select("#vis5-sliders-div").remove();
-  d3.select("#vis5-search-wrapper").remove();
-
-  const containerHTML = d3.select(
-    "#vis5-left-controls > :not(#vis5-histograms)",
-  );
-  containerHTML.remove();
-  const leftContainer = d3.select("#vis5-left-controls");
-  topContainer.html("");
+  const controlsCol = d3.select("#vis5-controls-col");
+  controlsCol.html("");
+  const causesCol = d3.select("#vis5-causes-col");
+  causesCol.html("");
 
   let rawDelayData = [];
 
@@ -1099,21 +1187,58 @@ function buildControls(map) {
     updateStationSearchList();
     updateHistograms();
     updateDeselectBtnVisibility();
+    if (selectedStation) toggleSidebar(true);
   };
 
-  const topRow = topContainer
-    .append("div")
+  // Build Causes Filter Checkboxes under text description
+  causesCol.append("strong").text("Filter by Cause:").style("display", "block").style("margin-bottom", "8px");
+  const causesDiv = causesCol.append("div")
     .style("display", "flex")
-    .style("justify-content", "space-between")
-    .style("flex-wrap", "wrap")
-    .style("gap", "15px");
+    .style("gap", "15px")
+    .style("align-items", "center")
+    .style("flex-wrap", "wrap");
+
+  Object.keys(delayCodes).forEach((causeStr) => {
+    const label = causesDiv
+      .append("label")
+      .style("cursor", "pointer")
+      .style("display", "flex")
+      .style("align-items", "center")
+      .style("gap", "6px");
+
+    label
+      .append("input")
+      .attr("type", "checkbox")
+      .attr("class", "checkbox")
+      .property("checked", selectedCauses.includes(causeStr))
+      .style("width", "20px")
+      .style("height", "20px")
+      .style("cursor", "pointer")
+      .style("margin", "0")
+      .on("change", function () {
+        if (this.checked) selectedCauses.push(causeStr);
+        else selectedCauses = selectedCauses.filter((c) => c !== causeStr);
+        updateMapAndList();
+      });
+
+    label
+      .append("span")
+      .text(causeStr.replace(/\b\w/g, (c) => c.toUpperCase()));
+  });
+
+  // Top wrapper for Year & Selection tools
+  const topRowControls = controlsCol.append("div")
+    .style("display", "flex")
+    .style("gap", "15px")
+    .style("align-items", "center")
+    .style("flex-wrap", "wrap");
 
   const yearOptions = Object.keys(validYears).sort((a, b) =>
     a.localeCompare(b),
   );
   let currentYearIndex = yearOptions.indexOf(selectedYear);
 
-  const yearDiv = topRow
+  const yearDiv = topRowControls
     .append("div")
     .style("display", "flex")
     .style("align-items", "center")
@@ -1132,16 +1257,16 @@ function buildControls(map) {
     .append("span")
     .text(selectedYear)
     .style("font-weight", "bold")
-    .style("color", "#fff")
+    .style("color", "#000")
     .style("width", "40px")
     .style("text-align", "center");
   const btnNextYear = _yearBtnStyle(yearDiv.append("button").text(">"));
 
   const _setYearBtnDisabled = (btn, disabled) => {
     btn.property("disabled", disabled)
-      .style("background", disabled ? "#555" : "#f8c300")
-      .style("border-color", disabled ? "#555" : "#f8c300")
-      .style("color", disabled ? "#999" : "#000")
+      .style("background", disabled ? "#aaa" : "#f8c300")
+      .style("border-color", disabled ? "#aaa" : "#f8c300")
+      .style("color", disabled ? "#666" : "#000")
       .style("cursor", disabled ? "default" : "pointer");
   };
 
@@ -1170,46 +1295,12 @@ function buildControls(map) {
     }
   });
 
-  const causesDiv = topRow
+  const searchWrapper = controlsCol
     .append("div")
-    .style("display", "flex")
-    .style("gap", "15px")
-    .style("align-items", "center")
-    .style("flex-wrap", "wrap");
-
-  Object.keys(delayCodes).forEach((causeStr) => {
-    const label = causesDiv
-      .append("label")
-      .style("cursor", "pointer")
-      .style("display", "flex")
-      .style("align-items", "center")
-      .style("gap", "6px"); // Adds space nicely to align visually
-
-    label
-      .append("input")
-      .attr("type", "checkbox")
-      .attr("class", "checkbox")
-      .property("checked", selectedCauses.includes(causeStr))
-      .style("width", "20px")   // Requested larger checkbox
-      .style("height", "20px")  // Requested larger checkbox
-      .style("cursor", "pointer")
-      .style("margin", "0")
-      .on("change", function () {
-        if (this.checked) selectedCauses.push(causeStr);
-        else selectedCauses = selectedCauses.filter((c) => c !== causeStr);
-        updateMapAndList();
-      });
-
-    label
-      .append("span")
-      .text(causeStr.replace(/\b\w/g, (c) => c.toUpperCase()));
-  });
-
-  const searchWrapper = leftContainer
-    .insert("div", "#vis5-histograms")
-    .attr("id", "vis5-search-wrapper") // Explicit ID to prevent duplication
+    .attr("id", "vis5-search-wrapper")
     .style("position", "relative")
-    .style("z-index", "1001");
+    .style("z-index", "1001")
+    .style("width", "100%");
 
   const createSlider = (parent, title, min, max, step, initialVal, formatLabel, tickInterval, onChange) => {
     const wrapper = parent.append("div").style("display", "flex").style("align-items", "center").style("gap", "10px");
@@ -1233,8 +1324,8 @@ function buildControls(map) {
     }
 
     const stateDisplay = wrapper.append("span").text(formatLabel(initialVal)).style("width", "50px").style("text-align", "right");
-    const _playIconSVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
-    const _pauseIconSVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+    const _playIconSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/play-fill.svg" width="16" height="16" alt="Play" style="vertical-align: middle;" />';
+    const _pauseIconSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/pause-fill.svg" width="16" height="16" alt="Pause" style="vertical-align: middle;" />';
     const playBtn = wrapper.append("button")
       .style("display", "flex").style("align-items", "center").style("justify-content", "center")
       .style("padding", "0.4rem 0.7rem").style("background", "#f8c300").style("color", "#000")
@@ -1278,9 +1369,9 @@ function buildControls(map) {
     return input;
   };
 
-  const slidersDiv = leftContainer
-    .insert("div", "#vis5-histograms")
-    .attr("id", "vis5-sliders-div") // Explicit ID to prevent duplication
+  const slidersDiv = controlsCol
+    .append("div")
+    .attr("id", "vis5-sliders-div")
     .style("display", "flex")
     .style("flex-direction", "column")
     .style("gap", "20px");
@@ -1333,14 +1424,15 @@ function buildControls(map) {
     .style("color", "#000")
     .style("padding", "0.4rem 1rem")
     .style("border", "1px solid #f8c300")
-    .style("border-radius", "16px 16px 0 0");
+    .style("border-radius", "16px");
 
   searchHeader
     .append("span")
     .text("Search Station")
     .style("font-weight", "bold");
-  const _caretDownSVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>`;
-  const _caretUpSVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14l5-5 5 5z"/></svg>`;
+    
+  const _caretDownSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/caret-down-fill.svg" width="16" height="16" alt="Open" style="vertical-align: middle;" />';
+  const _caretUpSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/caret-up-fill.svg" width="16" height="16" alt="Close" style="vertical-align: middle;" />';
   const caret = searchHeader.append("span").style("display", "flex").style("align-items", "center").html(_caretDownSVG);
 
   const deselectBtn = searchTopRow
@@ -1381,13 +1473,14 @@ function buildControls(map) {
     .style("display", "none");
 
   let isDropdownOpen = false;
-  const toggleDropdown = (forceState) => {
+  const setDropdownToggle = (forceState) => {
     isDropdownOpen = forceState !== undefined ? forceState : !isDropdownOpen;
     dropdownContainer.style("display", isDropdownOpen ? "block" : "none");
     caret.html(isDropdownOpen ? _caretUpSVG : _caretDownSVG);
+    searchHeader.style("border-radius", isDropdownOpen ? "16px 16px 0 0" : "16px");
   };
 
-  searchHeader.on("click", () => toggleDropdown());
+  searchHeader.on("click", () => setDropdownToggle());
 
   const searchInput = dropdownContainer
     .append("input")
@@ -1438,9 +1531,10 @@ function buildControls(map) {
         const { highlights } = getHighlightInfo(rawDelayData);
         map.highlightStations(highlights);
         updateStationSearchList();
-        toggleDropdown(false);
+        setDropdownToggle(false);
         updateHistograms();
         updateDeselectBtnVisibility();
+        if (selectedStation) toggleSidebar(true);
       })
       .merge(items)
       .style("background-color", (d) =>
@@ -1448,7 +1542,7 @@ function buildControls(map) {
       )
       .html(
         (d) =>
-          `<strong>${sentence_case(d.name)}</strong> <span style="font-size:0.8em; color:#f8c300">(${d.lines.join(", ")})</span><br/>${d.minutesLost} mins lost`,
+          `<strong>${sentence_case(d.name)}</strong><br/>${d.minutesLost} minutes lost`,
       );
 
     items.exit().remove();
@@ -1470,7 +1564,7 @@ async function makeVisualization() {
     dotRadius: 5,
     fontFamily: "Helvetica, Arial, sans-serif",
     backgroundColor: "rgba(0, 0, 0, 0)",
-    textColor: "#f9f9f9",
+    textColor: "#111", // Changed base text color as main parent background changed
   });
 
   const currentSection = document.querySelector("#vis5-section");
