@@ -2,6 +2,20 @@
 /** @type {d3} */
 const d3 = window.d3;
 
+// Inject custom styles. Applying margin/padding exclusively to the container rather than the body fixes the double-scrollbar issue.
+if (!document.getElementById("vis5-custom-styles")) {
+  const style = document.createElement("style");
+  style.id = "vis5-custom-styles";
+  style.innerHTML = `
+    #vis5-container { padding-top: 15px; padding-bottom: 60px; }
+    #vis5-container button { transition: filter 0.1s ease, transform 0.1s ease; }
+    #vis5-container button:active { filter: brightness(0.7); transform: scale(0.97); }
+  `;
+  document.head.appendChild(style);
+}
+
+const CA_MONTHS = ["JA", "FE", "MR", "AL", "MA", "JN", "JL", "AU", "SE", "OC", "NO", "DE"];
+
 /**
  * The four+ letter codes are the actual codes found in the data (e.g. "EUAC").
  */
@@ -88,6 +102,11 @@ let selectedHour = -1;
 let selectedCauses = ["equipment issue", "employee issue", "passenger issue"];
 let selectedStation = null;
 
+// File-scoped toggles
+let toggleSidebar = () => {};
+let isSidebarLocked = false;
+let isSidebarOpen = false;
+
 const sentence_case = (text) => {
   if (!text) return "";
   return text
@@ -107,57 +126,247 @@ function buildDOM() {
   const container = d3.select("#vis5-container");
   container.html(""); 
 
-  const sectionText = container.append("div").attr("class", "section-text")
+  // Top header block configured for standard horizontal flexbox default
+  const headerFlex = container.append("div")
     .style("display", "flex")
-    .style("align-items", "baseline")
     .style("flex-wrap", "wrap")
+    .style("gap", "30px")
+    .style("margin-bottom", "30px")
+    .style("align-items", "flex-start");
+
+  // Left column: Text Content
+  const textCol = headerFlex.append("div")
+    .style("flex", "1 1 350px")
+    .style("display", "flex")
+    .style("flex-direction", "column")
     .style("gap", "15px");
 
-  sectionText.append("h2")
-    .text("Fundamental Issues")
+  textCol.append("h2")
+    .text("Where do the Delays Occur?")
     .style("margin", "0");
 
-  sectionText
-    .append("p")
-    .text("Explore the root causes of subway delays across the network.")
+  textCol.append("p")
+    .text("Some parts of the TTC subway network are more prone to delays than others. You can see which stations get the most delays. If your commute passes a weak point, plan ahead.")
     .style("margin", "0");
 
-  container
-    .append("div")
-    .attr("id", "vis5-top-controls")
-    .style("margin-top", "20px")
-    .style("margin-bottom", "15px");
-
-  const mainLayout = container
-    .append("div")
-    .style("display", "flex")
-    .style("flex-wrap", "wrap")
-    .style("gap", "20px");
-
-  const leftPanel = mainLayout
-    .append("div")
-    .attr("id", "vis5-left-controls")
-    .style("flex", "1")
-    .style("min-width", "300px")
-    .style("padding-left", "15px") 
+  // Right column: User interactive controls
+  headerFlex.append("div")
+    .attr("id", "vis5-controls-col")
+    .style("flex", "1 1 400px")
     .style("display", "flex")
     .style("flex-direction", "column")
     .style("gap", "20px");
 
-  leftPanel
-    .append("div")
+  // Bottom Wrapper: Visualisation & Collapsible Sidebar Panel
+  const mapWrapper = container.append("div")
+    .attr("id", "vis5-map-wrapper")
+    .style("position", "relative")
+    .style("width", "100%")
+    .style("background", "#1a1a1e") 
+    .style("border-radius", "16px")
+    .style("overflow", "hidden")
+    .style("box-shadow", "0 4px 6px rgba(0, 0, 0, 0.5)")
+    .style("padding-bottom", "10px");
+
+  // External SVGs loaded as images
+  const _barChartSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/bar-chart-fill.svg" width="16" height="16" alt="Chart" style="vertical-align: middle; margin-right: 6px; filter: invert(1);" />';
+  
+  const sidebarToggleBtn = mapWrapper.append("button")
+    .attr("id", "vis5-sidebar-toggle")
+    .html(_barChartSVG + "Show Analytics")
+    .style("position", "absolute")
+    .style("top", "20px")
+    .style("right", "20px")
+    .style("z-index", "1001")
+    .style("padding", "10px 16px")
+    .style("background", "#111")
+    .style("color", "#fff")
+    .style("border", "1px solid #444")
+    .style("border-radius", "20px")
+    .style("cursor", "pointer")
+    .style("font-weight", "bold")
+    .style("box-shadow", "0 4px 6px rgba(0,0,0,0.3)");
+
+  // Append Main Visualisation Node
+  mapWrapper.append("div").attr("id", "vis5").attr("class", "vis");
+
+  // Side bar creation
+  const sidebar = mapWrapper.append("div")
+    .attr("id", "vis5-sidebar")
+    .style("position", "absolute")
+    .style("top", "0")
+    .style("right", "0")
+    .style("width", "90%")
+    .style("max-width", "22em") 
+    .style("height", "100%")
+    .style("background", "rgba(26, 26, 30, 0.98)")
+    .style("box-shadow", "0 0 20px rgba(0,0,0,0.8)")
+    .style("transform", "translateX(105%)")
+    .style("z-index", "1002")
+    .style("display", "flex")
+    .style("flex-direction", "column")
+    .style("border-left", "1px solid #333");
+
+  const sidebarHeader = sidebar.append("div")
+    .style("display", "flex")
+    .style("justify-content", "space-between")
+    .style("align-items", "center")
+    .style("padding", "15px 20px")
+    .style("border-bottom", "1px solid #333")
+    .style("background", "transparent");
+
+  sidebarHeader.append("h3")
+    .text("Analytics")
+    .style("margin", "0")
+    .style("font-size", "1.1rem")
+    .style("color", "#fff");
+
+  const sidebarActions = sidebarHeader.append("div")
+    .style("display", "flex")
+    .style("gap", "8px")
+    .style("align-items", "center");
+
+  const lockBtn = sidebarActions.append("button")
+    .attr("id", "vis5-lock-btn")
+    .style("background", "transparent")
+    .style("border-radius", "16px")
+    .style("cursor", "pointer")
+    .style("padding", "6px 12px")
+    .style("display", "flex")
+    .style("align-items", "center")
+    .style("justify-content", "center")
+    .style("box-shadow", "0 2px 4px rgba(0,0,0,0.3)");
+
+  const _lockSVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/></svg>';
+  const _unlockSVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M11 1a2 2 0 0 0-2 2v4a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5V3a3 3 0 0 1 6 0v4a.5.5 0 0 1-1 0V3a2 2 0 0 0-2-2z"/></svg>';
+
+  const updateLockBtn = () => {
+    lockBtn.html(isSidebarLocked ? _lockSVG : _unlockSVG);
+    lockBtn.attr("title", isSidebarLocked ? 
+      "Sidebar won't collapse when empty space on the map is clicked. Click here to toggle." : 
+      "Sidebar will collapse when empty space on the map is clicked. Click here to toggle.");
+    lockBtn.style("color", isSidebarLocked ? "#f8c300" : "#fff");
+    lockBtn.style("border", isSidebarLocked ? "1px solid #f8c300" : "1px solid #666");
+
+    const closeBtn = d3.select("#vis5-close-sidebar");
+    if (isSidebarLocked) {
+      closeBtn.style("opacity", 0.3)
+              .style("cursor", "not-allowed")
+              .attr("title", "Turn off the lock first");
+    } else {
+      closeBtn.style("opacity", 1)
+              .style("cursor", "pointer")
+              .attr("title", "X (ESC)");
+    }
+  };
+  updateLockBtn();
+
+  lockBtn.on("click", () => {
+    isSidebarLocked = !isSidebarLocked;
+    updateLockBtn();
+  });
+
+  sidebarActions.append("button")
+    .attr("id", "vis5-deselect-btn")
+    .text("Deselect")
+    .style("background", "transparent")
+    .style("color", "#da251d")
+    .style("border", "1px solid #da251d")
+    .style("border-radius", "16px")
+    .style("cursor", "pointer")
+    .style("padding", "6px 12px")
+    .style("font-weight", "bold")
+    .style("font-size", "0.8rem")
+    .style("display", "none");
+
+  sidebarActions.append("button")
+    .attr("id", "vis5-close-sidebar")
+    .text("X (ESC)")
+    .style("background", "#da251d")
+    .style("color", "#fff")
+    .style("border", "none")
+    .style("border-radius", "20px") 
+    .style("cursor", "pointer")
+    .style("padding", "6px 12px")
+    .style("font-weight", "bold")
+    .style("font-size", "0.8rem")
+    .style("box-shadow", "0 2px 4px rgba(0,0,0,0.3)");
+
+  sidebar.append("div")
     .attr("id", "vis5-histograms")
+    .style("flex", "1")
+    .style("overflow-y", "auto")
+    .style("padding", "15px")
     .style("display", "flex")
     .style("flex-direction", "column")
     .style("gap", "20px")
-    .style("max-height", "600px")
-    .style("overflow-y", "auto");
+    .style("color", "#fff");
 
-  const rightPanel = mainLayout
-    .append("div")
-    .style("flex", "2.5")
-    .style("min-width", "400px");
-  rightPanel.append("div").attr("id", "vis5").attr("class", "vis");
+  let currentSide = "right";
+
+  // Handles seamlessly shifting sidebar location without buggy transitions
+  toggleSidebar = (force, sidePreference = null) => {
+    const willOpen = force !== undefined ? force : !isSidebarOpen;
+    const targetSide = sidePreference || currentSide;
+    
+    if (willOpen) {
+      if (!isSidebarOpen || targetSide !== currentSide) {
+        
+        sidebar.style("transition", "none"); // Disable transitions to snap to starting position
+        
+        if (targetSide === "left") {
+          sidebar.style("left", "0").style("right", "auto").style("border-right", "1px solid #333").style("border-left", "none");
+          sidebar.style("transform", "translateX(-105%)");
+        } else {
+          sidebar.style("right", "0").style("left", "auto").style("border-left", "1px solid #333").style("border-right", "none");
+          sidebar.style("transform", "translateX(105%)");
+        }
+        
+        currentSide = targetSide;
+        isSidebarOpen = true;
+        sidebarToggleBtn.style("display", "none");
+
+        // Force browser layout repaint to apply the invisible shift
+        sidebar.node().getBoundingClientRect();
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            sidebar.style("transition", "transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)");
+            sidebar.style("transform", "translateX(0)");
+          });
+        });
+      }
+    } else if (!willOpen && isSidebarOpen) {
+      isSidebarOpen = false;
+      sidebar.style("transform", currentSide === "left" ? "translateX(-105%)" : "translateX(105%)");
+      sidebarToggleBtn.style("display", "block");
+    }
+
+    // Dynamic Zoom Controls Logic
+    const zc = d3.select("#vis5-zoom-controls");
+    if (isSidebarOpen) {
+      if (currentSide === "left") {
+        zc.style("left", "auto").style("right", "20px").style("flex-direction", "column");
+      } else {
+        zc.style("left", "20px").style("right", "auto").style("flex-direction", "column");
+      }
+    } else {
+      zc.style("left", "auto").style("right", "20px").style("flex-direction", "row");
+    }
+
+    if (window.vis5MapInstance) window.vis5MapInstance.updateCursor();
+  };
+
+  sidebarToggleBtn.on("click", () => toggleSidebar(true));
+  d3.select("#vis5-close-sidebar").on("click", () => {
+    if(!isSidebarLocked) toggleSidebar(false);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && isSidebarOpen && !isSidebarLocked) {
+      toggleSidebar(false);
+    }
+  });
 
   if (d3.select("#vis5-tooltip").empty()) {
     d3.select("body")
@@ -165,15 +374,15 @@ function buildDOM() {
       .attr("id", "vis5-tooltip")
       .style("position", "absolute")
       .style("opacity", 0)
-      .style("background", "white")
-      .style("color", "black")
-      .style("padding", "6px 10px")
-      .style("border", "1px solid #ccc")
-      .style("border-radius", "4px")
+      .style("background", "#1a1a1e") 
+      .style("color", "#fff") 
+      .style("padding", "8px 12px")
+      .style("border", "1px solid #444")
+      .style("border-radius", "6px")
       .style("pointer-events", "none")
-      .style("font-size", "12px")
+      .style("font-size", "13px")
       .style("z-index", 1000)
-      .style("box-shadow", "0 2px 4px rgba(0,0,0,0.1)");
+      .style("box-shadow", "0 4px 8px rgba(0,0,0,0.5)");
   }
 }
 
@@ -193,7 +402,7 @@ const getHighlightInfo = (minutesLostData) => {
   const colorScale = d3
     .scaleLinear()
     .domain([lowest, middle, highest])
-    .range(["yellow", "red", "darkred"])
+    .range(["#ffcc00", "#ed790f", "#da251d"])
     .interpolate(d3.interpolateLab)
     .clamp(true); 
 
@@ -228,9 +437,8 @@ class SubwayVisualizer {
     this.padding = options.padding || 50;
     this.lineThickness = options.lineThickness || 4;
     this.dotRadius = options.dotRadius || 4;
-    this.fontFamily = options.fontFamily || "sans-serif";
-    this.backgroundColor = options.backgroundColor || "#f9f9f9";
-    this.textColor = options.textColor || "black";
+    this.backgroundColor = options.backgroundColor || "transparent";
+    this.textColor = options.textColor || "#fff";
 
     this.delayLookup = new Map();
     this.onStationClick = null;
@@ -245,27 +453,107 @@ class SubwayVisualizer {
       .style("height", "auto")
       .style("display", "block")
       .style("margin", "auto")
-      .style("background", this.backgroundColor);
+      .style("background", this.backgroundColor)
+      .style("touch-action", "none"); // Mitigate scroll jump and native zooming actions
+
+    this.mainGroup = this.svg.append("g")
+      .attr("class", "main-zoom-group")
+      .style("will-change", "transform"); // Hardware acceleration optimization for zoom dragging
+
+    // Setting up the zoom configuration
+    this.zoom = d3.zoom()
+      .scaleExtent([1, 5])
+      .translateExtent([[0, 0], [this.width, this.height]]) // Prevents panning outside bounds
+      .on("zoom", (e) => {
+        this.mainGroup.attr("transform", e.transform);
+        this.updateCursor();
+      });
+
+    this.svg.call(this.zoom);
+
+    // Clicking map background collapses sidebar, but dragging works safely.
+    this.svg.on("click", () => {
+      if (typeof toggleSidebar === "function" && !isSidebarLocked) toggleSidebar(false);
+    });
+
+    this.svg.on("mousedown", () => {
+      const k = d3.zoomTransform(this.svg.node()).k;
+      if (k > 1 && !isSidebarOpen) {
+          this.svg.style("cursor", "grabbing");
+      }
+    }).on("mouseup", () => {
+      this.updateCursor();
+    }).on("mouseleave", () => {
+      this.updateCursor();
+    });
 
     this.layers = {
-      lines: this.svg.append("g").attr("class", "layer-lines"),
-      stations: this.svg.append("g").attr("class", "layer-stations"),
-      pulse: this.svg.append("g").attr("class", "layer-pulse"), 
-      rings: this.svg.append("g").attr("class", "layer-rings"), 
-      bubbles: this.svg.append("g").attr("class", "layer-bubbles"), 
-      labels: this.svg.append("g").attr("class", "layer-labels"),
-      legend: this.svg.append("g").attr("class", "layer-legend"),
+      lines: this.mainGroup.append("g").attr("class", "layer-lines"),
+      stations: this.mainGroup.append("g").attr("class", "layer-stations"),
+      pulse: this.mainGroup.append("g").attr("class", "layer-pulse"), 
+      rings: this.mainGroup.append("g").attr("class", "layer-rings"), 
+      bubbles: this.mainGroup.append("g").attr("class", "layer-bubbles"), 
+      labels: this.mainGroup.append("g").attr("class", "layer-labels"),
+      legend: this.svg.append("g").attr("class", "layer-legend"), // Stays fixed visually on screen
     };
 
     this.data = null;
     this.scales = { x: null, y: null };
   }
 
+  updateCursor() {
+    const k = d3.zoomTransform(this.svg.node()).k;
+    if (k > 1 && !isSidebarOpen) {
+      this.svg.style("cursor", "grab");
+    } else {
+      this.svg.style("cursor", "default");
+    }
+  }
+
+  zoomIn() {
+    this.svg.transition().duration(300).call(this.zoom.scaleBy, 1.5);
+  }
+
+  zoomOut() {
+    this.svg.transition().duration(300).call(this.zoom.scaleBy, 1 / 1.5);
+  }
+
+  resetZoom() {
+    this.svg.transition().duration(500).call(this.zoom.transform, d3.zoomIdentity);
+  }
+
   showTooltip(e, stationName, nameLocation) {
     const minutes = this.delayLookup.get(stationName) || 0;
     const tooltip = d3.select("#vis5-tooltip");
 
-    tooltip.html(`<strong>${sentence_case(stationName)}</strong><br/>${minutes} mins lost`);
+    let timeContext = "";
+    if (selectedMonth !== 0) {
+      const standardMonth = d3.timeFormat("%b")(new Date(2000, selectedMonth - 1, 1));
+      timeContext = ` (in ${standardMonth} ${selectedYear})`;
+    } else {
+      timeContext = ` (in ${selectedYear})`;
+    }
+
+    let hourContext = "";
+    if (selectedHour !== -1) {
+      const h1 = selectedHour.toString().padStart(2, '0');
+      const h2 = (selectedHour + 1).toString().padStart(2, '0');
+      hourContext = `, ${h1}:00 to ${h2}:00 only`;
+    }
+
+    let days = 365;
+    if (selectedMonth !== 0 && selectedHour !== -1) {
+      days = 365 / (24 * 12);
+    } else if (selectedMonth !== 0) {
+      days = 365 / 12;
+    } else if (selectedHour !== -1) {
+      days = 365 / 24;
+    }
+    
+    const perDay = (minutes / days).toFixed(2);
+    const perDayText = `(${perDay} minutes per day)`;
+
+    tooltip.html(`<strong>${sentence_case(stationName)}</strong><br/><span style="color: #f8c300;">${minutes} minutes lost</span>${timeContext}${hourContext}<br/><span style="color: #aaa; font-size: 0.9em;">${perDayText}</span>`);
 
     tooltip.style("opacity", 0.01);
     const tNode = tooltip.node();
@@ -363,7 +651,11 @@ class SubwayVisualizer {
         (exit) => exit.remove(),
       )
       .attr("d", (d) => lineGenerator(d.stations))
-      .attr("stroke", (d) => `rgb(${d.color.join(",")})`);
+      .attr("stroke", (d) => `rgb(${d.color.join(",")})`)
+      .on("click", (e) => {
+        // Prevent click events on lines from bubbling to SVG map background
+        e.stopPropagation(); 
+      });
 
     const allStations = data.lines.flatMap((line) =>
       line.stations.map((s) => ({
@@ -382,12 +674,17 @@ class SubwayVisualizer {
       .attr("cx", (d) => this.scales.x(d.x))
       .attr("cy", (d) => this.scales.y(d.y))
       .attr("r", this.dotRadius)
-      .attr("fill", "white")
+      .attr("fill", "#fff")
       .attr("stroke", (d) => `rgb(${d.lineColor.join(",")})`)
       .attr("stroke-width", 2)
       .style("cursor", "pointer")
       .on("click", (e, d) => {
-        if (this.onStationClick) this.onStationClick(d.station_name);
+        e.stopPropagation(); 
+        if (this.onStationClick) {
+          const svgRect = this.svg.node().getBoundingClientRect();
+          const relativeX = e.clientX - svgRect.left;
+          this.onStationClick(d.station_name, relativeX, svgRect.width);
+        }
       })
       .on("mouseover", (e, d) =>
         this.showTooltip(e, d.station_name, d.name_location),
@@ -402,10 +699,9 @@ class SubwayVisualizer {
       .join("text")
       .attr("class", "station-label")
       .text((d) => sentence_case(d.station_name))
-      .attr("font-family", this.fontFamily)
       .attr("font-size", "10px")
       .style("fill", this.textColor)
-      .style("background-color", this.backgroundColor)
+      .style("text-shadow", "0px 1px 3px rgba(0,0,0,0.8)") 
       .style("pointer-events", "none") 
       .each((d, i, nodes) => this._positionText(d, nodes[i]));
   }
@@ -519,8 +815,8 @@ class SubwayVisualizer {
       .attr("width", legendWidth)
       .attr("height", legendHeight)
       .attr("fill", `url(#${gradientId})`)
-      .attr("stroke", this.textColor)
-      .attr("stroke-width", 0.5);
+      .attr("stroke", "#444")
+      .attr("stroke-width", 1);
 
     const xScale = d3.scaleLinear().domain([min, max]).range([0, legendWidth]);
     const xAxis = d3
@@ -532,10 +828,9 @@ class SubwayVisualizer {
       .attr("transform", `translate(0, ${legendHeight})`)
       .call(xAxis)
       .selectAll("text")
-      .style("fill", this.textColor)
-      .style("font-family", this.fontFamily);
+      .style("fill", this.textColor);
 
-    g.selectAll(".domain, .tick line").style("stroke", this.textColor);
+    g.selectAll(".domain, .tick line").style("stroke", "#666");
 
     g.append("text")
       .attr("x", 0)
@@ -543,7 +838,6 @@ class SubwayVisualizer {
       .text("Delay Minutes")
       .style("fill", this.textColor)
       .style("font-size", "12px")
-      .style("font-family", this.fontFamily)
       .style("font-weight", "bold");
   }
 
@@ -611,7 +905,7 @@ class SubwayVisualizer {
           enter
             .append("circle")
             .attr("class", "pulse-circle")
-            .attr("fill", "rgba(255, 255, 255, 0.4)")
+            .attr("fill", "rgba(255, 255, 255, 0.15)")
             .attr("cx", (d) => this.scales.x(d.x))
             .attr("cy", (d) => this.scales.y(d.y))
             .attr("r", (d) => d.targetRadius)
@@ -648,8 +942,8 @@ class SubwayVisualizer {
             .append("circle")
             .attr("class", "selection-ring")
             .attr("fill", "none")
-            .attr("stroke", "black")
-            .attr("stroke-width", 6)
+            .attr("stroke", "#fff")
+            .attr("stroke-width", 4)
             .attr("cx", (d) => this.scales.x(d.x))
             .attr("cy", (d) => this.scales.y(d.y))
             .attr("r", 0)
@@ -698,7 +992,12 @@ class SubwayVisualizer {
       .attr("stroke", "none")
       .style("cursor", "pointer")
       .on("click", (e, d) => {
-        if (this.onStationClick) this.onStationClick(d.station_name);
+        e.stopPropagation(); 
+        if (this.onStationClick) {
+          const svgRect = this.svg.node().getBoundingClientRect();
+          const relativeX = e.clientX - svgRect.left;
+          this.onStationClick(d.station_name, relativeX, svgRect.width);
+        }
       })
       .on("mouseover", (e, d) =>
         this.showTooltip(e, d.station_name, d.name_location),
@@ -919,19 +1218,24 @@ async function updateHistograms() {
   };
 
   const drawHistogram = (plotData, title, formatLabel) => {
-    const wrapper = container.append("div").style("width", "100%");
+    const outerWrapper = container.append("div").style("width", "100%").style("display", "flex").style("justify-content", "center");
+    const wrapper = outerWrapper.append("div").style("width", "100%").style("max-width", "240px");
+
     wrapper
       .append("h4")
       .text(title)
       .style("margin-top", "0")
-      .style("margin-bottom", "10px");
+      .style("margin-bottom", "10px")
+      .style("color", "#fff")
+      .style("font-size", "0.95rem");
 
     const legendDiv = wrapper
       .append("div")
       .style("display", "flex")
       .style("gap", "10px")
       .style("margin-bottom", "5px")
-      .style("font-size", "10px");
+      .style("font-size", "10px")
+      .style("color", "#ccc");
     stackKeys.forEach((k) => {
       const l = legendDiv
         .append("div")
@@ -945,8 +1249,8 @@ async function updateHistograms() {
       l.append("span").text(sentence_case(k));
     });
 
-    const width = 350;
-    const height = 180;
+    const width = 240; 
+    const height = 150; 
     const margin = { top: 10, right: 10, bottom: 30, left: 45 };
 
     const svg = wrapper
@@ -990,28 +1294,39 @@ async function updateHistograms() {
       .attr("y", (d) => y(d[1]))
       .attr("height", (d) => y(d[0]) - y(d[1]))
       .attr("width", x.bandwidth())
-      .append("title")
-      .text((d) => `${d[1] - d[0]} mins lost (${sentence_case(d.cause)})`); 
+      .style("cursor", "pointer")
+      .on("mouseover", function(e, d) {
+        const tooltip = d3.select("#vis5-tooltip");
+        const xAxisVal = formatLabel(d.data.key);
+        tooltip.html(`<strong>${sentence_case(d.cause)}</strong><br/><span style="color: #aaa;">${xAxisVal}</span><br/><span style="color: #f8c300;">${d[1] - d[0]} mins lost</span>`);
+        tooltip.transition().duration(100).style("opacity", 1);
+      })
+      .on("mousemove", function(e) {
+        const tooltip = d3.select("#vis5-tooltip");
+        tooltip.style("left", (e.pageX + 15) + "px")
+               .style("top", (e.pageY - 15) + "px");
+      })
+      .on("mouseout", function() {
+        d3.select("#vis5-tooltip").transition().duration(200).style("opacity", 0);
+      });
 
     const xAxis = d3.axisBottom(x).tickFormat(formatLabel);
     
-    if (plotData.length > 12)
-      xAxis.tickValues(plotData.map((d) => d.key).filter((k) => k % 3 === 0));
+    if (plotData.length > 12) {
+      xAxis.tickValues(plotData.map((d) => d.key).filter((k) => k % 4 === 0)); 
+    }
 
-    svg
-      .append("g")
-      .attr("transform", `translate(0,${height - margin.bottom})`)
-      .call(xAxis);
+    svg.append("g")
+       .attr("transform", `translate(0,${height - margin.bottom})`)
+       .call(xAxis)
+       .selectAll("text").style("fill", "#fff").style("font-size", "9px");
 
-    svg
-      .append("g")
-      .attr("transform", `translate(${margin.left},0)`)
-      .call(
-        d3
-          .axisLeft(y)
-          .ticks(5)
-          .tickFormat((d) => d + "m"),
-      );
+    svg.append("g")
+       .attr("transform", `translate(${margin.left},0)`)
+       .call(d3.axisLeft(y).ticks(5).tickFormat((d) => d + "m"))
+       .selectAll("text").style("fill", "#fff").style("font-size", "9px");
+
+    wrapper.selectAll(".domain, .tick line").style("stroke", "#666");
   };
 
   const displayTitle = selectedStation ? sentence_case(selectedStation) : "All Stations";
@@ -1026,9 +1341,7 @@ async function updateHistograms() {
       });
     }
     const plotData = processDataForStack(monthData, (d) => d.month, 1, 12);
-    drawHistogram(plotData, `Monthly Delays: ${displayTitle}`, (val) =>
-      d3.timeFormat("%b")(new Date(2000, val - 1, 1)),
-    );
+    drawHistogram(plotData, `Monthly Delays: ${displayTitle}`, (val) => CA_MONTHS[val - 1]);
   }
 
   if (selectedHour === -1) {
@@ -1040,7 +1353,7 @@ async function updateHistograms() {
     drawHistogram(
       plotData,
       `Hourly Delays: ${displayTitle}`,
-      (val) => `${val.toString().padStart(2, "0")}:00`,
+      (val) => val.toString().padStart(2, "0")
     );
   }
 
@@ -1065,14 +1378,69 @@ async function updateHistograms() {
 }
 
 function buildControls(map) {
-  const topContainer = d3.select("#vis5-top-controls");
+  const controlsCol = d3.select("#vis5-controls-col");
+  controlsCol.html("");
 
-  const containerHTML = d3.select(
-    "#vis5-left-controls > :not(#vis5-histograms)",
-  );
-  containerHTML.remove();
-  const leftContainer = d3.select("#vis5-left-controls");
-  topContainer.html("");
+  // Map Zoom UI Controller
+  const mapWrapper = d3.select("#vis5-map-wrapper");
+  mapWrapper.select("#vis5-zoom-controls").remove();
+
+  const zoomControls = mapWrapper.append("div")
+    .attr("id", "vis5-zoom-controls")
+    .style("position", "absolute")
+    .style("bottom", "20px")
+    .style("left", "auto")
+    .style("right", "20px")
+    .style("display", "flex")
+    .style("flex-direction", "row")
+    .style("gap", "5px")
+    .style("z-index", "1000")
+    .style("transition", "left 0.4s, right 0.4s, flex-direction 0.4s"); // Smooth transition when matching sidebar
+
+  zoomControls.append("button")
+    .html('<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2Z"/></svg>')
+    .attr("title", "Zoom In")
+    .style("width", "36px").style("height", "36px")
+    .style("border-radius", "8px")
+    .style("border", "1px solid #444")
+    .style("background", "#111")
+    .style("color", "#fff")
+    .style("cursor", "pointer")
+    .style("display", "flex").style("align-items", "center").style("justify-content", "center")
+    .on("click", () => map.zoomIn());
+
+  zoomControls.append("button")
+    .html('<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M2 8a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11A.5.5 0 0 1 2 8Z"/></svg>')
+    .attr("title", "Zoom Out")
+    .style("width", "36px").style("height", "36px")
+    .style("border-radius", "8px")
+    .style("border", "1px solid #444")
+    .style("background", "#111")
+    .style("color", "#fff")
+    .style("cursor", "pointer")
+    .style("display", "flex").style("align-items", "center").style("justify-content", "center")
+    .on("click", () => map.zoomOut());
+
+  zoomControls.append("button")
+    .html('<svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/></svg>')
+    .attr("title", "Reset Zoom")
+    .style("width", "36px").style("height", "36px")
+    .style("border-radius", "8px")
+    .style("border", "1px solid #444")
+    .style("background", "#111")
+    .style("color", "#fff")
+    .style("cursor", "pointer")
+    .style("display", "flex").style("align-items", "center").style("justify-content", "center")
+    .on("click", () => map.resetZoom());
+
+  d3.select("#vis5-deselect-btn").on("click", () => {
+    selectedStation = null;
+    const { highlights } = getHighlightInfo(rawDelayData);
+    map.highlightStations(highlights);
+    updateStationSearchList();
+    updateHistograms();
+    updateDeselectBtnVisibility();
+  });
 
   let rawDelayData = [];
 
@@ -1094,53 +1462,77 @@ function buildControls(map) {
     updateDeselectBtnVisibility();
   };
 
-  map.onStationClick = (stationName) => {
+  map.onStationClick = (stationName, screenX, mapWidth) => {
     selectedStation = selectedStation === stationName ? null : stationName;
     const { highlights } = getHighlightInfo(rawDelayData);
     map.highlightStations(highlights);
     updateStationSearchList();
     updateHistograms();
     updateDeselectBtnVisibility();
+
+    if (selectedStation) {
+      const side = screenX > (mapWidth / 2) ? "left" : "right";
+      if (!isSidebarLocked) {
+        toggleSidebar(true, side);
+      } else if (!isSidebarOpen) {
+        toggleSidebar(true, side);
+      }
+    }
   };
 
-  const topRow = topContainer
-    .append("div")
+  const topRowControls = controlsCol.append("div")
     .style("display", "flex")
-    .style("justify-content", "space-between")
+    .style("gap", "15px")
+    .style("align-items", "center")
     .style("flex-wrap", "wrap")
-    .style("gap", "15px");
+    .style("width", "100%");
 
   const yearOptions = Object.keys(validYears).sort((a, b) =>
     a.localeCompare(b),
   );
   let currentYearIndex = yearOptions.indexOf(selectedYear);
 
-  const yearDiv = topRow
+  const yearDiv = topRowControls
     .append("div")
     .style("display", "flex")
     .style("align-items", "center")
     .style("gap", "10px");
-  const btnPrevYear = yearDiv
-    .append("button")
-    .text("<")
-    .style("padding", "5px 10px");
+
+  const _yearBtnStyle = (btn) => btn
+    .style("padding", "0.4rem 0.9rem")
+    .style("background", "#f8c300")
+    .style("color", "#000")
+    .style("border", "1px solid #f8c300")
+    .style("border-radius", "16px")
+    .style("cursor", "pointer")
+    .style("font-weight", "bold")
+    .style("font-size", "1rem");
+
+  const _prevYearSVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg>';
+  const btnPrevYear = _yearBtnStyle(yearDiv.append("button").html(_prevYearSVG));
+  
   const lblYear = yearDiv
     .append("span")
     .text(selectedYear)
     .style("font-weight", "bold")
+    .style("color", "#fff")
     .style("width", "40px")
     .style("text-align", "center");
-  const btnNextYear = yearDiv
-    .append("button")
-    .text(">")
-    .style("padding", "5px 10px");
+
+  const _nextYearSVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg>';
+  const btnNextYear = _yearBtnStyle(yearDiv.append("button").html(_nextYearSVG));
+
+  const _setYearBtnDisabled = (btn, disabled) => {
+    btn.property("disabled", disabled)
+      .style("background", disabled ? "#444" : "#f8c300")
+      .style("border-color", disabled ? "#444" : "#f8c300")
+      .style("color", disabled ? "#888" : "#000")
+      .style("cursor", disabled ? "default" : "pointer");
+  };
 
   const syncYearUI = () => {
-    btnPrevYear.property("disabled", currentYearIndex === 0);
-    btnNextYear.property(
-      "disabled",
-      currentYearIndex === yearOptions.length - 1,
-    );
+    _setYearBtnDisabled(btnPrevYear, currentYearIndex === 0);
+    _setYearBtnDisabled(btnNextYear, currentYearIndex === yearOptions.length - 1);
     lblYear.text(yearOptions[currentYearIndex]);
   };
   syncYearUI();
@@ -1163,53 +1555,53 @@ function buildControls(map) {
     }
   });
 
-  const causesDiv = topRow
+  const searchWrapper = topRowControls
     .append("div")
-    .style("display", "flex")
-    .style("gap", "15px")
-    .style("align-items", "center")
-    .style("flex-wrap", "wrap");
-  Object.keys(delayCodes).forEach((causeStr) => {
-    const label = causesDiv.append("label").style("cursor", "pointer");
-    label
-      .append("input")
-      .attr("type", "checkbox")
-      .property("checked", selectedCauses.includes(causeStr))
-      .on("change", function () {
-        if (this.checked) selectedCauses.push(causeStr);
-        else selectedCauses = selectedCauses.filter((c) => c !== causeStr);
-        updateMapAndList();
-      });
-    label
-      .append("span")
-      .text(" " + causeStr.replace(/\b\w/g, (c) => c.toUpperCase()));
-  });
-
-  const searchWrapper = leftContainer
-    .insert("div", "#vis5-histograms")
+    .attr("id", "vis5-search-wrapper")
     .style("position", "relative")
-    .style("z-index", "1001");
+    .style("z-index", "1001")
+    .style("flex", "1");
+
+  const slidersDiv = controlsCol
+    .append("div")
+    .attr("id", "vis5-sliders-div")
+    .style("display", "flex")
+    .style("flex-direction", "column")
+    .style("gap", "20px");
 
   const createSlider = (parent, title, min, max, step, initialVal, formatLabel, tickInterval, onChange) => {
     const wrapper = parent.append("div").style("display", "flex").style("align-items", "center").style("gap", "10px");
-    wrapper.append("span").text(title).style("width", "50px").style("font-weight", "bold");
+    wrapper.append("span").text(title).style("width", "50px").style("font-weight", "bold").style("color", "#fff");
     
     const sliderCol = wrapper.append("div").style("flex", "1").style("display", "flex").style("flex-direction", "column");
     const input = sliderCol.append("input")
       .attr("type", "range")
       .attr("min", min).attr("max", max).attr("step", step)
       .property("value", initialVal);
-    
-    const ticks = sliderCol.append("div").style("display", "flex").style("justify-content", "space-between").style("font-size", "10px").style("color", "#666");
+
+    const updateTrack = (val) => {
+      const pct = ((val - min) / (max - min)) * 100;
+      input.node().style.setProperty("--pct", pct + "%");
+    };
+    updateTrack(initialVal);
+
+    const ticks = sliderCol.append("div").style("display", "flex").style("justify-content", "space-between").style("font-size", "10px").style("color", "#999");
     for(let i = min; i <= max; i += tickInterval) {
       ticks.append("span").text(formatLabel(i));
     }
 
-    const stateDisplay = wrapper.append("span").text(formatLabel(initialVal)).style("width", "50px").style("text-align", "right");
-    const playBtn = wrapper.append("button").text("▶️");
+    const stateDisplay = wrapper.append("span").text(formatLabel(initialVal)).style("width", "50px").style("text-align", "right").style("color", "#fff");
+    const _playIconSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/play-fill.svg" width="16" height="16" alt="Play" style="vertical-align: middle;" />';
+    const _pauseIconSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/pause-fill.svg" width="16" height="16" alt="Pause" style="vertical-align: middle;" />';
+    const playBtn = wrapper.append("button")
+      .style("display", "flex").style("align-items", "center").style("justify-content", "center")
+      .style("padding", "0.4rem 0.7rem").style("background", "#f8c300").style("color", "#000")
+      .style("border", "1px solid #f8c300").style("border-radius", "16px").style("cursor", "pointer")
+      .html(_playIconSVG);
 
     input.on("input", function() {
       const val = parseInt(this.value);
+      updateTrack(val);
       stateDisplay.text(formatLabel(val));
       onChange(val);
     });
@@ -1220,8 +1612,9 @@ function buildControls(map) {
       let currentVal = parseInt(input.property("value"));
       let nextVal = currentVal + step;
       if (nextVal > max) nextVal = min;
-      
+
       input.property("value", nextVal);
+      updateTrack(nextVal);
       stateDisplay.text(formatLabel(nextVal));
       onChange(nextVal);
     };
@@ -1230,10 +1623,10 @@ function buildControls(map) {
       if (timer) {
         clearInterval(timer);
         timer = null;
-        playBtn.text("▶️");
+        playBtn.html(_playIconSVG);
         input.property("disabled", false);
       } else {
-        playBtn.text("⏸️");
+        playBtn.html(_pauseIconSVG);
         input.property("disabled", true);
         snapToNext(); 
         timer = setInterval(snapToNext, 1500); 
@@ -1243,12 +1636,6 @@ function buildControls(map) {
     return input;
   };
 
-  const slidersDiv = leftContainer
-    .insert("div", "#vis5-histograms")
-    .style("display", "flex")
-    .style("flex-direction", "column")
-    .style("gap", "20px");
-
   createSlider(
     slidersDiv,
     "Month",
@@ -1256,8 +1643,7 @@ function buildControls(map) {
     12,
     1,
     selectedMonth,
-    (val) =>
-      val === 0 ? "All" : d3.timeFormat("%b")(new Date(2000, val - 1, 1)),
+    (val) => val === 0 ? "All" : d3.timeFormat("%b")(new Date(2000, val - 1, 1)), // 3 letters here
     3,
     (val) => {
       selectedMonth = val;
@@ -1272,13 +1658,53 @@ function buildControls(map) {
     23,
     1,
     selectedHour,
-    (val) => (val === -1 ? "All" : `${val.toString().padStart(2, "0")}:00`),
+    (val) => val === -1 ? "All" : val.toString().padStart(2, "0"),
     6,
     (val) => {
       selectedHour = val;
       updateMapAndList();
     },
   );
+
+  const causesCol = controlsCol.append("div")
+    .attr("id", "vis5-causes-col")
+    .style("margin-top", "5px");
+
+  causesCol.append("strong").text("Filter by Cause:").style("display", "block").style("margin-bottom", "8px").style("color", "#fff");
+  const causesDiv = causesCol.append("div")
+    .style("display", "flex")
+    .style("gap", "15px")
+    .style("align-items", "center")
+    .style("flex-wrap", "wrap")
+    .style("color", "#fff");
+
+  Object.keys(delayCodes).forEach((causeStr) => {
+    const label = causesDiv
+      .append("label")
+      .style("cursor", "pointer")
+      .style("display", "flex")
+      .style("align-items", "center")
+      .style("gap", "6px");
+
+    label
+      .append("input")
+      .attr("type", "checkbox")
+      .attr("class", "checkbox")
+      .property("checked", selectedCauses.includes(causeStr))
+      .style("width", "20px")
+      .style("height", "20px")
+      .style("cursor", "pointer")
+      .style("margin", "0")
+      .on("change", function () {
+        if (this.checked) selectedCauses.push(causeStr);
+        else selectedCauses = selectedCauses.filter((c) => c !== causeStr);
+        updateMapAndList();
+      });
+
+    label
+      .append("span")
+      .text(causeStr.replace(/\b\w/g, (c) => c.toUpperCase()));
+  });
 
   const searchTopRow = searchWrapper
     .append("div")
@@ -1293,38 +1719,20 @@ function buildControls(map) {
     .style("justify-content", "space-between")
     .style("align-items", "center")
     .style("cursor", "pointer")
-    .style("background", "white")
-    .style("color", "black")
-    .style("padding", "8px 12px")
-    .style("border", "1px solid #ccc")
-    .style("border-radius", "4px");
+    .style("background", "#f8c300")
+    .style("color", "#000")
+    .style("padding", "0.4rem 1rem")
+    .style("border", "1px solid #f8c300")
+    .style("border-radius", "16px");
 
   searchHeader
     .append("span")
     .text("Search Station")
     .style("font-weight", "bold");
-  const caret = searchHeader.append("span").text("▼");
-
-  const deselectBtn = searchTopRow
-    .append("button")
-    .attr("id", "vis5-deselect-btn")
-    .text("Clear")
-    .style("padding", "8px 12px")
-    .style("cursor", "pointer")
-    .style("border", "1px solid #ccc")
-    .style("border-radius", "4px")
-    .style("background", "#dc3545")
-    .style("color", "white")
-    .style("font-weight", "bold")
-    .style("display", "none")
-    .on("click", () => {
-      selectedStation = null;
-      const { highlights } = getHighlightInfo(rawDelayData);
-      map.highlightStations(highlights);
-      updateStationSearchList();
-      updateHistograms();
-      updateDeselectBtnVisibility();
-    });
+    
+  const _caretDownSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/caret-down-fill.svg" width="16" height="16" alt="Open" style="vertical-align: middle;" />';
+  const _caretUpSVG = '<img src="https://unpkg.com/bootstrap-icons@1.11.3/icons/caret-up-fill.svg" width="16" height="16" alt="Close" style="vertical-align: middle;" />';
+  const caret = searchHeader.append("span").style("display", "flex").style("align-items", "center").html(_caretDownSVG);
 
   const dropdownContainer = searchWrapper
     .append("div")
@@ -1332,24 +1740,25 @@ function buildControls(map) {
     .style("top", "100%")
     .style("left", "0")
     .style("width", "100%")
-    .style("background", "white")
-    .style("border", "1px solid #ccc")
+    .style("background", "#1a1a1e") 
+    .style("border", "1px solid #444")
     .style("border-top", "none")
-    .style("border-radius", "0 0 4px 4px")
+    .style("border-radius", "0 0 8px 8px")
     .style("z-index", "1000")
-    .style("box-shadow", "0 4px 6px rgba(0,0,0,0.1)")
+    .style("box-shadow", "0 4px 12px rgba(0,0,0,0.5)")
     .style("padding", "10px")
     .style("box-sizing", "border-box")
     .style("display", "none");
 
   let isDropdownOpen = false;
-  const toggleDropdown = (forceState) => {
+  const setDropdownToggle = (forceState) => {
     isDropdownOpen = forceState !== undefined ? forceState : !isDropdownOpen;
     dropdownContainer.style("display", isDropdownOpen ? "block" : "none");
-    caret.text(isDropdownOpen ? "▲" : "▼");
+    caret.html(isDropdownOpen ? _caretUpSVG : _caretDownSVG);
+    searchHeader.style("border-radius", isDropdownOpen ? "16px 16px 0 0" : "16px");
   };
 
-  searchHeader.on("click", () => toggleDropdown());
+  searchHeader.on("click", () => setDropdownToggle());
 
   const searchInput = dropdownContainer
     .append("input")
@@ -1357,9 +1766,12 @@ function buildControls(map) {
     .attr("placeholder", "e.g. bloor-yonge")
     .style("width", "100%")
     .style("box-sizing", "border-box")
-    .style("padding", "5px")
+    .style("padding", "8px")
     .style("margin-bottom", "10px")
-    .style("color", "black");
+    .style("background", "#111")
+    .style("color", "#fff")
+    .style("border", "1px solid #333")
+    .style("border-radius", "4px");
 
   const resultsDiv = dropdownContainer
     .append("div")
@@ -1388,26 +1800,50 @@ function buildControls(map) {
       .enter()
       .append("div")
       .attr("class", "search-item")
-      .style("padding", "5px")
-      .style("border-bottom", "1px solid #eee")
+      .style("padding", "8px 5px")
+      .style("border-bottom", "1px solid #333")
       .style("cursor", "pointer")
-      .style("color", "black")
+      .style("color", "#fff")
       .on("click", (e, d) => {
+        let matchingStation = null;
+        if (map.data) {
+          for (const line of map.data.lines) {
+            const s = line.stations.find((st) => st.station_name === d.name);
+            if (s) {
+              matchingStation = s;
+              break;
+            }
+          }
+        }
+        
         selectedStation = selectedStation === d.name ? null : d.name;
         const { highlights } = getHighlightInfo(rawDelayData);
         map.highlightStations(highlights);
         updateStationSearchList();
-        toggleDropdown(false);
+        setDropdownToggle(false);
         updateHistograms();
         updateDeselectBtnVisibility();
+
+        if (selectedStation && matchingStation) {
+            const mapX = map.scales.x(matchingStation.x);
+            const side = mapX > (map.width / 2) ? "left" : "right";
+            
+            if (!isSidebarLocked) {
+                toggleSidebar(true, side);
+            } else if (!isSidebarOpen) {
+                toggleSidebar(true, side);
+            } else {
+                toggleSidebar(true);
+            }
+        }
       })
       .merge(items)
       .style("background-color", (d) =>
-        d.name === selectedStation ? "#e0e0e0" : "transparent",
+        d.name === selectedStation ? "rgba(248,195,0,0.15)" : "transparent",
       )
       .html(
         (d) =>
-          `<strong>${sentence_case(d.name)}</strong> <span style="font-size:0.8em; color:gray">(${d.lines.join(", ")})</span><br/>${d.minutesLost} mins lost`,
+          `<strong>${sentence_case(d.name)}</strong><br/><span style="color: #f8c300;">${d.minutesLost} mins lost</span>`,
       );
 
     items.exit().remove();
@@ -1421,16 +1857,18 @@ function buildControls(map) {
 async function makeVisualization() {
   const subwayData = await d3.json("assets/vis5/line_export.json");
 
+  // Retain the 800x600 coordinate framework for native D3 components
   const map = new SubwayVisualizer("#vis5", {
     width: 800,
     height: 600,
     padding: 50,
     lineThickness: 8,
     dotRadius: 5,
-    fontFamily: "Helvetica, Arial, sans-serif",
-    backgroundColor: "rgba(0, 0, 0, 0)",
-    textColor: "#f9f9f9",
+    fontFamily: "Inter, sans-serif",
+    backgroundColor: "transparent",
+    textColor: "#fff", 
   });
+  window.vis5MapInstance = map;
 
   const currentSection = document.querySelector("#vis5-section");
   if (currentSection) {

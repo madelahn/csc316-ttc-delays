@@ -1,6 +1,6 @@
 const margin = { top: 40, right: 30, bottom: 50, left: 60 };
 const width = 800 - margin.left - margin.right;
-const height = 450 - margin.top - margin.bottom;
+const height = 480 - margin.top - margin.bottom;
 
 function createSvg(selector) {
     return d3.select(selector)
@@ -11,11 +11,24 @@ function createSvg(selector) {
         .attr("transform", `translate(${margin.left},${margin.top})`);
 }
 
-// Load data, then initialize all visualizations
-// d3.csv("data/transit.csv").then(data => {
-//     drawVis1(data);
-//     drawVis2(data);
-//     drawVis3(data);
-//     drawVis4(data);
-//     drawVis5(data);
-// });
+// Helper function to get CSS variable values
+const getCSSVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// Animations
+const animationsPlayed = new Set();
+
+function triggerVisAnimation(sectionIndex) {
+    if (animationsPlayed.has(sectionIndex)) return;
+    animationsPlayed.add(sectionIndex);
+
+    const section = document.querySelectorAll('.vis-section')[sectionIndex];
+    if (!section) return;
+
+    if (section.id === 'intro') {
+        initRailAnimation();
+    }
+
+    if (section.id === 'vis1-section') {
+        initVis1();
+    }
+}
